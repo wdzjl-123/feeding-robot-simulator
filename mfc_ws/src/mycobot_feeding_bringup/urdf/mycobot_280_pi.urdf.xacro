@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mycobot_280_pi_feeding">
+
+    <!-- Import base robot urdf -->
+    <xacro:include filename="$(find mycobot_description)/urdf/mycobot_280_pi/mycobot_280_pi.urdf" />
+
+    <!-- Import feeding tool xacro -->
+    <xacro:include filename="$(find mycobot_feeding_bringup)/urdf/tool_mount.xacro"/>
+
+    <!-- Attach the tool to the robot's end effector -->
+    <xacro:mfc_tool_mount parent="link6"/>
+
+</robot>

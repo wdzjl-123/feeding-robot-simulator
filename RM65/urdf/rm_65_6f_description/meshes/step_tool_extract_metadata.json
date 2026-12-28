@@ -1,0 +1,153 @@
+{
+  "source_step": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/双臂机器人.STEP",
+  "root_free_shape_name": "双臂机器人",
+  "selected_arm_assembly_name": "RM65-6FB机械臂",
+  "reference_part_name": "6f",
+  "reference_frame_note": "All exported meshes are expressed in the STEP part frame named '6f', which matches the current RM65 Link6 mesh frame used by this repo.",
+  "free_shape_count_total": 1,
+  "measured_spoon_tip_in_reference_frame_mm": [
+    310.0,
+    -70.0,
+    -55.0
+  ],
+  "part_transforms_in_reference_frame": {
+    "连接法兰件": {
+      "translation_mm": [
+        -8.050449196161935e-10,
+        1.7917045624926686e-09,
+        -8.499999998854264
+      ],
+      "rotation_matrix": [
+        [
+          -1.0000000000000002,
+          5.770939282001564e-13,
+          -1.033895191682177e-15
+        ],
+        [
+          5.770939282001564e-13,
+          0.9999999999999998,
+          -8.326672684688674e-17
+        ],
+        [
+          1.0477729794899915e-15,
+          -8.326672684688674e-17,
+          -1.0
+        ]
+      ],
+      "rotation_rpy_rad": [
+        -3.141592653589793,
+        -1.0477729794899913e-15,
+        3.1415926535892162
+      ]
+    },
+    "勺子": {
+      "translation_mm": [
+        6.781419870094396e-10,
+        -1.864691512309946e-09,
+        -125.19568216141317
+      ],
+      "rotation_matrix": [
+        [
+          1.0946105133413653e-14,
+          -0.18384373045153,
+          0.9829554836174758
+        ],
+        [
+          7.78543896018391e-15,
+          -0.9829554836174755,
+          -0.18384373045152988
+        ],
+        [
+          1.0000000000000002,
+          9.686695889854491e-15,
+          -9.30679144861557e-15
+        ]
+      ],
+      "rotation_rpy_rad": [
+        2.9566972403018963,
+        -1.5707963267948832,
+        0.0
+      ]
+    }
+  },
+  "exports": {
+    "ee_tool_mount_from_step": {
+      "stl_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/ee_tool_mount_from_step.stl",
+      "step_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/ee_tool_mount_from_step.step",
+      "bbox_mm": {
+        "min_mm": [
+          -28.62338977503179,
+          -28.62338977243503,
+          -96.62338977308102
+        ],
+        "max_mm": [
+          28.623389773421696,
+          28.62338977601844,
+          -5.37661022462752
+        ],
+        "size_mm": [
+          57.24677954845349,
+          57.24677954845347,
+          91.2467795484535
+        ],
+        "center_mm": [
+          -8.050466959730329e-10,
+          1.7917045624926686e-09,
+          -50.999999998854264
+        ]
+      }
+    },
+    "spoon_from_step": {
+      "stl_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/spoon_from_step.stl",
+      "step_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/spoon_from_step.step",
+      "bbox_mm": {
+        "min_mm": [
+          -20.775715586743573,
+          -4.956367042234803,
+          -190.3206082413458
+        ],
+        "max_mm": [
+          20.77567845764542,
+          10.878814785792265,
+          -75.87489849589974
+        ],
+        "size_mm": [
+          41.55139404438899,
+          15.835181828027068,
+          114.44570974544607
+        ],
+        "center_mm": [
+          -1.856454907667171e-05,
+          2.961223871778731,
+          -133.09775336862276
+        ]
+      }
+    },
+    "tool_assembly_from_step": {
+      "stl_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/tool_assembly_from_step.stl",
+      "step_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/tool_assembly_from_step.step",
+      "bbox_mm": {
+        "min_mm": [
+          -29.12510150496668,
+          -29.125101502369922,
+          -190.3206082413458
+        ],
+        "max_mm": [
+          29.12510150335659,
+          29.12510150595333,
+          -4.874898494692629
+        ],
+        "size_mm": [
+          58.25020300832327,
+          58.250203008323254,
+          185.4457097466532
+        ],
+        "center_mm": [
+          -8.050449196161935e-10,
+          1.7917045624926686e-09,
+          -97.59775336801921
+        ]
+      }
+    }
+  }
+}

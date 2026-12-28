@@ -1,0 +1,65 @@
+#usda 1.0
+(
+    defaultPrim = "firefighter"
+    metersPerUnit = 1
+    subLayers = [
+        @mycobot_280_pi_physics.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "firefighter"
+{
+    over "joint6_flange"
+    {
+        def Xform "spoon" (
+            instanceable = false
+            prepend references = @../../../props/spoon/spoon.usd@
+        )
+        {
+            matrix4d xformOp:transform = ( (-0.00218, 0.26779, -0.96348, 0), (0.01394, -0.96338, -0.26779, 0), (-0.9999, -0.01402, -0.00163, 0), (0.01441, 0.00355, 0.04622, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        over "visuals" (
+            instanceable = false
+        )
+        {
+            over Xform "joint7"
+            {
+                matrix4d xformOp:transform = ( (3.749e-33, -1, 6.123e-17, 0.02), (6.123e-17, 6.123e-17, 1, -0.01190023), (-1, 0, 6.123e-17, 0.06240936), (0, 0, 0, 1) )
+                token[] xformOpOrder = ["xformOp:transform"]
+
+                def Mesh "Scene"
+                {
+                    asset inputs:file = @/home/ps/PycharmProjects/mycobot_ros2/mycobot_description/urdf/mycobot_280_pi/Spoon.STL@
+                    double3 xformOp:scale = (0.02, 0.02, 0.02)
+                    token[] xformOpOrder = ["xformOp:scale"]
+                }
+            }
+        }
+
+        over "collisions" (
+            instanceable = false
+        )
+        {
+            over Xform "joint7"
+            {
+                matrix4d xformOp:transform = ( (3.749e-33, -1, 6.123e-17, 0.02), (6.123e-17, 6.123e-17, 1, -0.01190023), (-1, 0, 6.123e-17, 0.06240936), (0, 0, 0, 1) )
+                token[] xformOpOrder = ["xformOp:transform"]
+
+                def Cube "spoon_collision_cube" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI"]
+                )
+                {
+                    uniform token purpose = "guide"
+                    double size = 1
+                    # Use an explicitly non-degenerate box to avoid PhysX invalid geometry errors.
+                    float3 xformOp:scale = (0.02, 0.02, 0.02)
+                    double3 xformOp:translate = (0, 0.0, 0.02)
+                    uniform token[] xformOpOrder = ["xformOp:scale", "xformOp:translate"]
+                }
+            }
+        }
+    }
+}

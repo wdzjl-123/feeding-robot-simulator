@@ -1,0 +1,12 @@
+Source model:
+  Poly Pizza - Measuring Spoon
+  https://poly.pizza/m/ZQxVJBNhzt
+
+License:
+  CC0 1.0 Universal (as stated on the model page)
+
+Imported files:
+  - raw/poly_pizza_measuring_spoon.glb (downloaded from Poly Pizza CDN)
+  - raw/poly_pizza_measuring_spoon.usd (converted via omni.kit.asset_converter)
+  - spoon.usda (wrapper: unit/orientation normalization for RM65 tool)
+

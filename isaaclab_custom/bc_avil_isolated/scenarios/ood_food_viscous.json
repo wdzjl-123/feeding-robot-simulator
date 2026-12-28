@@ -1,0 +1,10 @@
+{
+  "name": "ood_food_viscous",
+  "env": {
+    "RM65_FORCE_LOCK_WAYPOINT": "1",
+    "RM65_SCOOP_TERM_ENABLE": "1",
+    "RM65_FOOD_PBD_VISCOSITY": "2.0",
+    "RM65_FOOD_PBD_DAMPING": "0.4"
+  }
+}
+

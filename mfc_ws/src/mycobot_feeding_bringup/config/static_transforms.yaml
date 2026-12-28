@@ -1,0 +1,9 @@
+static_transforms:
+  - parent: spoon_link    # 工具坐标系
+    child: tool_tip       # 工具尖端坐标系
+    translation: [0.02, 0.0, 0.16]   # 依据勺模型（单位 m）
+    rotation_rpy: [0.0, 0.0, 0.0]
+  - parent: link6         # 末端 link
+    child: camera_link
+    translation: [0.0, -0.04, 0.06]  # 先估，后用标定替换
+    rotation_rpy: [0.0, 0.785, 0.0]

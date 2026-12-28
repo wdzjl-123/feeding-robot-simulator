@@ -1,0 +1,94 @@
+{
+  "source_igs": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/rm65-6f0001.igs",
+  "selection_note": "Full RM65 assembly exported from free-shapes 1..672. Free-shape 673 is a duplicate aggregate compound and was skipped.",
+  "selected_free_shape_range": [
+    1,
+    672
+  ],
+  "free_shape_count_total": 673,
+  "link6_origin_mm": [
+    -170.0,
+    -340.0,
+    -745.0
+  ],
+  "camera_point_mm": [
+    -110.0,
+    -410.0,
+    -655.0
+  ],
+  "spoon_tip_point_mm": [
+    140.0,
+    -410.0,
+    -800.0
+  ],
+  "link6_to_camera_mm": [
+    60.0,
+    -70.0,
+    90.0
+  ],
+  "link6_to_spoon_tip_mm": [
+    310.0,
+    -70.0,
+    -55.0
+  ],
+  "camera_to_spoon_tip_mm": [
+    250.0,
+    0.0,
+    -145.0
+  ],
+  "rm65_full_assembly_global_from_igs": {
+    "stl_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/rm65_full_assembly_global_from_igs.stl",
+    "step_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/rm65_full_assembly_global_from_igs.step",
+    "bbox_mm": {
+      "min_mm": [
+        -551.3566356860999,
+        -433.58997344280004,
+        -1299.442578162
+      ],
+      "max_mm": [
+        318.4960535118,
+        142.2868792676,
+        -645.2144242679001
+      ],
+      "size_mm": [
+        869.8526891979,
+        575.8768527104,
+        654.2281538940999
+      ],
+      "center_mm": [
+        -116.43029108714995,
+        -145.65154708760002,
+        -972.32850121495
+      ]
+    },
+    "stl_note": "STL export completed with 11 faces skipped due to null triangulation in the source IGES."
+  },
+  "rm65_full_assembly_link6_frame_from_igs": {
+    "stl_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/rm65_full_assembly_link6_frame_from_igs.stl",
+    "step_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/rm65_full_assembly_link6_frame_from_igs.step",
+    "bbox_mm": {
+      "min_mm": [
+        -381.35663568609993,
+        -93.58997344280004,
+        -554.442578162
+      ],
+      "max_mm": [
+        488.4960535118,
+        482.2868792676,
+        99.78557573209991
+      ],
+      "size_mm": [
+        869.8526891979,
+        575.8768527104,
+        654.2281538940999
+      ],
+      "center_mm": [
+        53.56970891285005,
+        194.34845291239998,
+        -227.32850121495005
+      ]
+    },
+    "frame_note": "Translated by +[170, 340, 745] mm so measured Link6 point F becomes the origin. No rotation applied.",
+    "stl_note": "STL export completed with 11 faces skipped due to null triangulation in the source IGES."
+  }
+}

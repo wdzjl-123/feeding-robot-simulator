@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "rm_65_6f_description"
+    metersPerUnit = 1
+    upAxis = "Z"
+    subLayers = [
+        @rm65_with_spoon_ladle_sdf_r128_s6.usda@
+    ]
+)
+
+# The ladle asset defines a direct Link6 -> spoon fixed joint so the installed
+# ladle and spoon_tip use their calibrated transform.  The inherited
+# ee_tool -> spoon joint would otherwise create a second path to the same
+# rigid body and make PhysX break the articulation loop at runtime.
+over "rm_65_6f_description"
+{
+    over "joints"
+    {
+        over "ee_tool_to_spoon"
+        {
+            bool physics:jointEnabled = 0
+        }
+    }
+}

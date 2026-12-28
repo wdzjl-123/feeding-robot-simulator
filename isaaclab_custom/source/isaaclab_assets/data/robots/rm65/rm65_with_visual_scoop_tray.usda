@@ -1,0 +1,94 @@
+#usda 1.0
+(
+    defaultPrim = "rm65_matlab"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+# Clean robot overlay for the scripted rigid-food visualizer. The visible
+# scoop itself is attached at runtime below SpoonParticleProxy, the kinematic
+# root that physically follows spoon_tip. This layer only removes the stale
+# CAD extension that would otherwise overlap that shell.
+def Xform "rm65_matlab" (
+    prepend references = @rm65_with_spoon.usd@</rm65_matlab>
+)
+{
+    over "Link6"
+    {
+        over "collisions" (
+            active = false
+            instanceable = false
+        )
+        {
+            over "Link6"
+            {
+                over "node_STL_BINARY_"
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+            over "tool_assembly_from_step"
+            {
+                over "node_STL_BINARY_"
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+        over "visuals" (
+            instanceable = false
+        )
+        {
+            over "tool_assembly_from_step" (
+                active = false
+            )
+            {
+            }
+        }
+    }
+
+    # Rigid food is carried by the separate kinematic tray proxy. The imported
+    # CAD collision shells are intentionally inactive for this visual demo.
+    over "base_link"
+    {
+        over "collisions" (active = false)
+        {
+        }
+    }
+    over "Link1"
+    {
+        over "collisions" (active = false)
+        {
+        }
+    }
+    over "Link2"
+    {
+        over "collisions" (active = false)
+        {
+        }
+    }
+    over "Link3"
+    {
+        over "collisions" (active = false)
+        {
+        }
+    }
+    over "Link4"
+    {
+        over "collisions" (active = false)
+        {
+        }
+    }
+    over "Link5"
+    {
+        over "collisions" (active = false)
+        {
+        }
+    }
+    over "spoon_tip"
+    {
+        over "collisions" (active = false)
+        {
+        }
+    }
+}

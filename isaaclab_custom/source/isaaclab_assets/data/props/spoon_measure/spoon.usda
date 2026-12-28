@@ -1,0 +1,26 @@
+#usda 1.0
+(
+    defaultPrim = "Spoon"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "Spoon"
+{
+    def Xform "geometry"
+    {
+        def Mesh "mesh" (
+            references = @./raw/poly_pizza_measuring_spoon.usd@</World/mspoon_measuring_spoon_stack_small_w_ring_Sphere_012_Mesh>
+        )
+        {
+            # Normalize model units/orientation to match the existing RM65 spoon tool convention:
+            # - long axis along +X
+            # - extents start near 0 (for stable tip/box heuristics)
+            double3 xformOp:translate = (0.021391565521753458, 0.011393913144115758, 0.00989224653646858)
+            double xformOp:rotateZ = -90
+            float3 xformOp:scale = (0.045828626595268915, 0.045828626595268915, 0.045828626595268915)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ", "xformOp:scale"]
+        }
+    }
+}
+

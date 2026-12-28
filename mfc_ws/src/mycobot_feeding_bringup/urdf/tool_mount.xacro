@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mfc_tool">
+  <!-- 末端法兰：与 myCobot 末端对接的过渡片 -->
+  <xacro:macro name="mfc_tool_mount" params="parent">
+    <link name="tool_flange">
+      <inertial><origin xyz="0 0 0"/><mass value="0.02"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
+      <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><cylinder length="0.004" radius="0.02"/></geometry><material name="gray"/></visual>
+      <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><cylinder length="0.004" radius="0.02"/></geometry></collision>
+    </link>
+    <joint name="flange_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="tool_flange"/>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+    </joint>
+
+    <!-- 简化的勺子：杆 + 勺头（用于碰撞体积） -->
+    <link name="spoon_link">
+      <visual>
+        <origin xyz="0 0 0.08" rpy="0 0 0"/>
+        <geometry><cylinder length="0.16" radius="0.004"/></geometry>
+        <material name="silver"/>
+      </visual>
+      <visual>
+        <origin xyz="0.02 0 0.16" rpy="0 0 0"/>
+        <geometry><sphere radius="0.02"/></geometry>
+      </visual>
+      <collision>
+        <origin xyz="0.02 0 0.16" rpy="0 0 0"/>
+        <geometry><sphere radius="0.025"/></geometry>
+      </collision>
+    </link>
+    <joint name="spoon_joint" type="fixed">
+      <parent link="tool_flange"/>
+      <child link="spoon_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+</robot>

@@ -1,0 +1,12 @@
+{
+  "name": "ood_bowl_shift",
+  "env": {
+    "RM65_FORCE_LOCK_WAYPOINT": "1",
+    "RM65_SCOOP_TERM_ENABLE": "1",
+    "RM65_TUNE_BOWL_DX": "0.08",
+    "RM65_TUNE_BOWL_DY": "-0.05",
+    "RM65_TUNE_BOWL_DZ": "0.06",
+    "RM65_SCENE_YAW_DEG": "15.0"
+  }
+}
+

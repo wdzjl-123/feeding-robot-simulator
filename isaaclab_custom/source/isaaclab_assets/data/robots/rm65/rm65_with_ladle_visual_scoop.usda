@@ -1,0 +1,125 @@
+#usda 1.0
+(
+    defaultPrim = "rm65_matlab"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+# Stable RM65 overlay with the real visual ladle mounted on spoon_tip.
+#
+# `rm65_with_spoon.usd` exposes articulation bodies as root-level siblings:
+# /rm65_matlab/Link6, /rm65_matlab/spoon, and /rm65_matlab/spoon_tip. It does
+# not contain the stale `/Link6/ee_tool/geometry/mesh` path used by older
+# overlays. The visual ladle is therefore parented directly below spoon_tip.
+# The evaluation script creates its collision shell by copying this exact mesh;
+# no tray or other replacement container belongs to this asset.
+def Xform "rm65_matlab" (
+    prepend references = @rm65_with_spoon.usd@</rm65_matlab>
+)
+{
+    over "Link6"
+    {
+        over "collisions" (
+            active = false
+            instanceable = false
+        )
+        {
+            over "Link6"
+            {
+                over "node_STL_BINARY_"
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+            over "tool_assembly_from_step"
+            {
+                over "node_STL_BINARY_"
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+
+        # The imported tool assembly is the old solid CAD scoop. Keep the
+        # Link6 wrist visible but remove this visually conflicting extension.
+        over "visuals" (
+            instanceable = false
+        )
+        {
+            over "tool_assembly_from_step" (
+                active = false
+            )
+            {
+            }
+        }
+    }
+
+    # This asset is used only by the visual rigid-food verifier. The robot's
+    # imported CAD collision shells are deliberately inactive. Independent
+    # particles contact only the verifier's copied SDF shell of ladle_visual.
+    over "base_link"
+    {
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+    over "Link1"
+    {
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+    over "Link2"
+    {
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+    over "Link3"
+    {
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+    over "Link4"
+    {
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+    over "Link5"
+    {
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+    over "spoon_tip"
+    {
+        def Xform "ladle_visual" (
+            prepend references = @../../props/spoon_ladle/spoon.usd@</Spoon>
+        )
+        {
+            # Ladle-asset origin -> calibrated mounted-ladle origin in the
+            # spoon_tip frame.
+            double3 xformOp:translate = (0.019, -0.011, -0.029)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+}

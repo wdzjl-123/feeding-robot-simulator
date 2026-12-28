@@ -25,7 +25,7 @@ def generate_launch_description():
 
 
     # <arg name="baud" default="115200" />
-    baud_launch_arg = DeclareLaunchArgument("baud", default_value="115200")
+    baud_launch_arg = DeclareLaunchArgument("baud", default_value="9000")
 
 
     # <node name="mycobot_services" pkg="mycobot_communication" type="mycobot_topics_pi.py" output="screen">
@@ -40,6 +40,7 @@ def generate_launch_description():
         parameters=[{
             "port": LaunchConfiguration("port"),
             "baud": LaunchConfiguration("baud"),
+            "joint_names": ['joint1', 'joint2', 'joint3', 'joint4', 'joint5', 'joint6']
         }]
     )
 

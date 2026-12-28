@@ -1,0 +1,152 @@
+
+{
+  "usd_path": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/source/isaaclab_assets/data/robots/rm65/rm65_with_spoon.usd",
+  "robot_root": "/World/Robot",
+  "authored_root_prim": "/World/Robot",
+  "body_bbox_min_m": [
+    -0.21522478759288788,
+    -0.035810764878988266,
+    -1.4901161193847656e-08
+  ],
+  "body_bbox_max_m": [
+    7.450580596923828e-09,
+    0.07151427865028381,
+    0.7020142078399658
+  ],
+  "body_bbox_center_m": [
+    -0.10761239007115364,
+    0.017851756885647774,
+    0.3510070964694023
+  ],
+  "body_bbox_size_m": [
+    0.21522479504346848,
+    0.10732504352927208,
+    0.702014222741127
+  ],
+  "display_joint_pos_rad": {
+    "joint1": -0.35,
+    "joint2": 0.95,
+    "joint3": -1.35,
+    "joint4": 0.8,
+    "joint5": 1.05,
+    "joint6": 0.15
+  },
+  "tool_focus_body": "spoon_tip",
+  "tool_focus_center_m": [
+    -0.10824725776910782,
+    0.04908940568566322,
+    0.5698901414871216
+  ],
+  "shots": [
+    {
+      "name": "01_overall_front_oblique",
+      "file": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/source/isaaclab_assets/data/robots/rm65/render_validation/01_overall_front_oblique.png",
+      "eye_m": [
+        1.1911139219999314,
+        -0.9298674438148737,
+        1.123222741484642
+      ],
+      "target_m": [
+        -0.10761239007115364,
+        0.017851756885647774,
+        0.4352488031983376
+      ]
+    },
+    {
+      "name": "04_tool_closeup",
+      "file": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/source/isaaclab_assets/data/robots/rm65/render_validation/04_tool_closeup.png",
+      "eye_m": [
+        0.4236128538101911,
+        -0.38911567106843,
+        0.9593459713459016
+      ],
+      "target_m": [
+        -0.15638714618980887,
+        0.010884328931570056,
+        0.6593459713459016
+      ]
+    },
+    {
+      "name": "02_overall_side",
+      "file": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/source/isaaclab_assets/data/robots/rm65/render_validation/02_overall_side.png",
+      "eye_m": [
+        0.03279045447707177,
+        -1.4914788220077753,
+        1.017920608073473
+      ],
+      "target_m": [
+        -0.10761239007115364,
+        0.017851756885647774,
+        0.4352488031983376
+      ]
+    },
+    {
+      "name": "03_overall_top_oblique",
+      "file": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/source/isaaclab_assets/data/robots/rm65/render_validation/03_overall_top_oblique.png",
+      "eye_m": [
+        0.7348046772181988,
+        0.7549666907638312,
+        1.6497334085404873
+      ],
+      "target_m": [
+        -0.10761239007115364,
+        0.017851756885647774,
+        0.47736965656280517
+      ]
+    },
+    {
+      "name": "05_tool_profile_closeup",
+      "file": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/source/isaaclab_assets/data/robots/rm65/render_validation/05_tool_profile_closeup.png",
+      "eye_m": [
+        0.36500835977494717,
+        0.26786436304450034,
+        0.8029211580753326
+      ],
+      "target_m": [
+        -0.13499164022505283,
+        0.02786436304450035,
+        0.6229211580753327
+      ]
+    },
+    {
+      "name": "06_tool_only_oblique",
+      "file": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/source/isaaclab_assets/data/robots/rm65/render_validation/06_tool_only_oblique.png",
+      "eye_m": [
+        0.24175274223089216,
+        -0.2309105943143368,
+        0.6898901414871216
+      ],
+      "target_m": [
+        -0.10824725776910782,
+        0.04908940568566322,
+        0.5698901414871216
+      ],
+      "visible_bodies": [
+        "Link6",
+        "ee_tool",
+        "spoon",
+        "spoon_tip"
+      ]
+    },
+    {
+      "name": "07_tool_only_profile",
+      "file": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/source/isaaclab_assets/data/robots/rm65/render_validation/07_tool_only_profile.png",
+      "eye_m": [
+        0.1717527422308922,
+        0.2890894056856632,
+        0.6698901414871216
+      ],
+      "target_m": [
+        -0.10824725776910782,
+        0.04908940568566322,
+        0.5698901414871216
+      ],
+      "visible_bodies": [
+        "Link6",
+        "ee_tool",
+        "spoon",
+        "spoon_tip"
+      ]
+    }
+  ]
+}

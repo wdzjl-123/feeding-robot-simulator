@@ -1,0 +1,14 @@
+{
+  "name": "demo_park_fsm_insert_out",
+  "env": {
+    "RM65_FORCE_LOCK_WAYPOINT": "1",
+    "RM65_SCOOP_TERM_ENABLE": "1",
+    "RM65_SCOOP_PATH_ENABLE": "1",
+    "RM65_SCOOP_PATH_MODE": "insert_out",
+    "RM65_SCOOP_PATH_LENGTH_M": "0.06",
+    "RM65_SCOOP_INSERT_DEPTH_M": "0.05",
+    "RM65_SCOOP_INSERT_DROP_M": "-0.06",
+    "RM65_SCOOP_PATH_LEAD": "0.05"
+  }
+}
+

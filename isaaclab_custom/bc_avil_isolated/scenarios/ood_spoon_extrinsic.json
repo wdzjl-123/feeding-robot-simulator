@@ -1,0 +1,12 @@
+{
+  "name": "ood_spoon_extrinsic",
+  "env": {
+    "RM65_FORCE_LOCK_WAYPOINT": "1",
+    "RM65_SCOOP_TERM_ENABLE": "1"
+  },
+  "spoon_offset": {
+    "pos": [0.0, 0.0, 0.015],
+    "yaw_deg": 5.0
+  }
+}
+

@@ -1,0 +1,21 @@
+<?xml version="1.0" ?>
+<robot name="firefighter">
+
+  <!-- 关节分组（MoveIt 规划用）-->
+  <group name="arm_group">
+    <joint name="joint2_to_joint1"/>
+    <joint name="joint3_to_joint2"/>
+    <joint name="joint4_to_joint3"/>
+    <joint name="joint5_to_joint4"/>
+    <joint name="joint6_to_joint5"/>
+    <joint name="joint6output_to_joint6"/>
+  </group>
+
+  <!-- 固定虚拟关节，把 g_base 固定到 world -->
+  <virtual_joint name="world_joint" type="fixed" parent_frame="world" child_link="g_base"/>
+
+  <!-- 可选：默认 end effector（与 RViz 交互更友好，没的话也行）
+  <end_effector name="tool0" parent_link="joint6_flange" group="arm_group"/>
+  -->
+
+</robot>

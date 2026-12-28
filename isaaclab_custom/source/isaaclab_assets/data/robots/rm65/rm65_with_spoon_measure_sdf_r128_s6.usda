@@ -1,0 +1,29 @@
+#usda 1.0
+(
+    defaultPrim = "rm_65_6f_description"
+    metersPerUnit = 1
+    upAxis = "Z"
+    subLayers = [
+        @rm65_with_spoon_sdf_r128_s6.usd@
+    ]
+)
+
+# Override only the spoon mesh reference to use a deeper measuring-spoon tool mesh.
+over "rm_65_6f_description"
+{
+    over "Link6"
+    {
+        over "ee_tool"
+        {
+            over "geometry"
+            {
+                over "mesh" (
+                    references = @../../props/spoon_measure/spoon.usda@</Spoon/geometry/mesh>
+                )
+                {
+                }
+            }
+        }
+    }
+}
+

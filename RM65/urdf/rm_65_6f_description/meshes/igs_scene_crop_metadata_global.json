@@ -1,0 +1,97 @@
+{
+  "source_igs": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/rm65-6f0001.igs",
+  "root_free_shape_id": 673,
+  "root_free_shape_bbox_mm": {
+    "min_mm": [
+      -805.7580947486999,
+      -1977.826300654,
+      -1842.847151871
+    ],
+    "max_mm": [
+      749.7640228619999,
+      1400.0000001,
+      238.76970913
+    ],
+    "size_mm": [
+      1555.5221176106998,
+      3377.826300754,
+      2081.616861001
+    ],
+    "center_mm": [
+      -27.99703594335,
+      -288.913150277,
+      -802.0387213705001
+    ]
+  },
+  "crop_min_mm": [
+    -650.0,
+    -650.0,
+    -1300.0
+  ],
+  "crop_max_mm": [
+    450.0,
+    450.0,
+    150.0
+  ],
+  "crop_rule": "Keep every face from free-shape 673 whose face bbox overlaps the crop box.",
+  "free_shape_count_total": 673,
+  "total_faces_in_root": 13855,
+  "selected_faces_after_crop": 13345,
+  "link6_origin_mm": [
+    -170.0,
+    -340.0,
+    -745.0
+  ],
+  "camera_point_mm": [
+    -110.0,
+    -410.0,
+    -655.0
+  ],
+  "spoon_tip_point_mm": [
+    140.0,
+    -410.0,
+    -800.0
+  ],
+  "link6_to_camera_mm": [
+    60.0,
+    -70.0,
+    90.0
+  ],
+  "link6_to_spoon_tip_mm": [
+    310.0,
+    -70.0,
+    -55.0
+  ],
+  "camera_to_spoon_tip_mm": [
+    250.0,
+    0.0,
+    -145.0
+  ],
+  "export_frame": "global",
+  "rm65_scene_crop_from_igs": {
+    "stl_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/rm65_scene_crop_from_igs.stl",
+    "step_path": "/home/ps/PycharmProjects/mycobot_ros2/RM65/urdf/rm_65_6f_description/meshes/rm65_scene_crop_from_igs.step",
+    "bbox": {
+      "min_mm": [
+        -625.1518589248453,
+        -610.8058158175454,
+        -1278.7492707569454
+      ],
+      "max_mm": [
+        441.31522493584544,
+        438.64063534054543,
+        119.10109188124542
+      ],
+      "size_mm": [
+        1066.4670838606908,
+        1049.446451158091,
+        1397.8503626381907
+      ],
+      "center_mm": [
+        -91.91831699449995,
+        -86.08259023849999,
+        -579.82408943785
+      ]
+    }
+  }
+}

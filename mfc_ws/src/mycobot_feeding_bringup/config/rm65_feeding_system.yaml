@@ -1,0 +1,93 @@
+rm_food_locator:
+  ros__parameters:
+    # Canonical RealSense topics from rs_launch.py with default camera_namespace=camera and camera_name=camera.
+    color_topic: /camera/camera/color/image_raw
+    depth_topic: /camera/camera/aligned_depth_to_color/image_raw
+    camera_info_topic: /camera/camera/color/camera_info
+
+    target_point_topic: /rm_food/target_point
+    debug_image_topic: /rm_food/debug_image
+    spoon_tip_frame: spoon_tip
+
+rm_food_recognizer:
+  ros__parameters:
+    color_topic: /camera/camera/color/image_raw
+    depth_topic: /camera/camera/aligned_depth_to_color/image_raw
+    camera_info_topic: /camera/camera/color/camera_info
+
+    target_point_topic: /rm_food/target_point
+    detections_topic: /rm_food/detections_json
+    selected_target_topic: /rm_food/selected_target_json
+    debug_image_topic: /rm_food/debug_image
+
+    # Keep execution dry-run until the full chain is verified.
+    publish_debug_image: true
+    publish_entry_point_as_target: true
+
+rm_spoon_tracker:
+  ros__parameters:
+    image_topic: /camera/camera/color/image_raw
+    camera_info_topic: /camera/camera/color/camera_info
+    debug_image_topic: /rm_food/spoon_debug_image
+    publish_debug_image: true
+
+    camera_frame: camera_color_optical_frame
+    spoon_tip_frame: spoon_tip
+
+rm_scoop_executor:
+  ros__parameters:
+    target_topic: /rm_food/target_point
+    selected_target_topic: /rm_food/selected_target_json
+    trigger_topic: /rm_food/execute_scoop
+    base_frame: base_link
+    spoon_tip_frame: spoon_tip
+    auto_execute: false
+
+rm_mouth_locator:
+  ros__parameters:
+    color_topic: /camera/camera/color/image_raw
+    depth_topic: /camera/camera/aligned_depth_to_color/image_raw
+    camera_info_topic: /camera/camera/color/camera_info
+
+    mouth_pose_topic: /rm_human/mouth_pose
+    debug_image_topic: /rm_human/mouth_debug_image
+    publish_debug_image: true
+
+rm_feed_executor:
+  ros__parameters:
+    mouth_topic: /rm_human/mouth_pose
+    base_frame: base_link
+    spoon_tip_frame: spoon_tip
+    auto_execute: false
+
+rm65_perception_pose_command:
+  ros__parameters:
+    base_frame: base_link
+    spoon_tip_frame: spoon_tip
+
+    food_topic: /rm_food/target_point
+    mouth_topic: /rm_human/mouth_pose
+    cmd_pose_topic: /rm65/pose_command
+    cmd_waypoint_topic: /rm65/waypoint_idx_norm
+
+    rate_hz: 30.0
+    publish_waypoint: true
+    waypoint_idx_norm: 0.5
+    use_current_tool_orientation: true
+
+rm65_policy_runner:
+  ros__parameters:
+    # Keep empty in stage A. Fill before running a real policy.
+    policy_path: ""
+    device: "cpu"
+    action_type: "ik_residual_pose_canfd"
+
+    joint_state_topic: /joint_states
+    cmd_pose_topic: /rm65/pose_command
+    cmd_waypoint_topic: /rm65/waypoint_idx_norm
+    publish_pose_topic: /rm_driver/movep_canfd_custom_cmd
+    publish_joint_topic: /rm_driver/movej_canfd_custom_cmd
+
+    control_rate_hz: 30.0
+    train_step_dt: 0.0333333333
+    publish_enabled: false

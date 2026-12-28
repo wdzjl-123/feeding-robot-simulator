@@ -1,0 +1,8 @@
+{
+  "name": "iid_default",
+  "env": {
+    "RM65_FORCE_LOCK_WAYPOINT": "1",
+    "RM65_SCOOP_TERM_ENABLE": "1"
+  }
+}
+

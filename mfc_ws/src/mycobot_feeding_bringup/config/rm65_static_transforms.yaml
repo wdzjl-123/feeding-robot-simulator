@@ -1,0 +1,32 @@
+static_transforms:
+  camera_base_to_optical:
+    parent: base_link
+    child: camera_color_optical_frame
+    translation_xyz_m: [0.25119309, 0.48518158, -0.73402988]
+    rotation_xyzw: [-0.39022319, -0.13724443, 0.85123634, -0.32293424]
+    notes: "Stand D455 currently installed on the fixed support. Computed on 2026-03-12 from hand_eye_calibration/eye_hand_data/data2026031001 via compute_to_hand.py."
+
+  link6_to_wrist_camera_mount:
+    parent: Link6
+    child: wrist_camera_mount_frame
+    translation_xyz_m: [0.06000000, -0.07000000, 0.09000000]
+    rotation_xyzw: [0.00000000, 0.00000000, 0.00000000, 1.00000000]
+    notes: "Translation imported on 2026-03-14 from user-provided CAD mm data (Link6 -> wrist camera = [60, -70, 90] mm). Rotation is still unknown; identity is a placeholder. Keep publish_wrist_camera_tf disabled until the wrist D455 is physically mounted and its orientation is calibrated."
+
+  link6_to_spoon_tip:
+    parent: Link6
+    child: spoon_tip
+    translation_xyz_m: [0.31000000, -0.07000000, -0.05500000]
+    rotation_xyzw: [-0.55797803, -0.38105866, 0.68989760, -0.25979993]
+    notes: "Translation replaced on 2026-03-14 from user-provided CAD mm data (Link6 -> spoon_tip = [310, -70, -55] mm). Rotation still uses prior IsaacLab placeholder and must be replaced by measured or CAD-derived orientation before hardware deployment."
+
+reference_measurements_mm:
+  link6_to_wrist_camera:
+    translation_xyz_mm: [60.0, -70.0, 90.0]
+    notes: "User-provided CAD relation on 2026-03-14 for the second D455 planned to be rigidly mounted on Link6."
+  link6_to_spoon_tip:
+    translation_xyz_mm: [310.0, -70.0, -55.0]
+    notes: "User-provided CAD relation on 2026-03-14."
+  wrist_camera_to_spoon_tip:
+    translation_xyz_mm: [250.0, 0.0, -145.0]
+    notes: "User-provided CAD relation on 2026-03-14 for the Link6-mounted D455. Consistent with link6_to_wrist_camera + wrist_camera_to_spoon_tip = link6_to_spoon_tip."

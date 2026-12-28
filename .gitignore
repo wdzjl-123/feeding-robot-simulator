@@ -1,0 +1,46 @@
+# ROS 2 / colcon generated directories (root and nested workspaces)
+build/
+install/
+log/
+**/build/
+**/install/
+**/log/
+
+# Python environments & caches
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.venv_cad/
+.venv/
+
+# IDE & local tooling / scratch state
+.idea/
+.vscode/
+.superpowers/
+.agents/
+.codex/
+.DS_Store
+--ServerApp.token=
+
+# Nested upstream git repositories (tracked separately; custom IsaacLab files live in isaaclab_custom/)
+/IsaacLab/
+/src/moveit2/
+
+# Backups, logs, temp outputs
+*.bak
+*.bak/
+*.tmp
+*.log
+/outputs/
+
+# Unrelated / local / personal files
+/面试
+/_cgi-bin_mmwebwx-bin_webwxgetmsgimg__*
+/frames_*.gv
+/frames_*.pdf
+
+# Files exceeding GitHub's 100 MB single-file limit
+RM65/urdf/rm_65_6f_description/meshes/rm65_scene_crop_from_igs.step
+RM65/urdf/rm_65_6f_description/meshes/rm65_scene_crop_link6_frame_from_igs.step
