@@ -610,3 +610,25 @@ def rigid_food_transport_success(
     )
     final_reached = _command_metric_tensor(env, command_name, "final_reached", default=0.0) > 0.5
     return final_reached & (ratio >= float(ratio_threshold))
+
+
+def rigid_food_transport_success_bonus(
+    env,
+    *,
+    command_name: str,
+    asset_name: str = "food_rigid",
+    tool_body_name: str = "spoon_tip",
+    spoon_box: tuple[float, float, float, float, float] | dict,
+    ratio_threshold: float = 0.06,
+) -> torch.Tensor:
+    """One-shot terminal bonus when food is delivered to the mouth, strictly dominating hovering."""
+    ratio, _, _, _, _, _ = _ratio_delta_cached(
+        env,
+        asset_name=asset_name,
+        tool_body_name=tool_body_name,
+        spoon_box=spoon_box,
+        spill_height_z=None,
+    )
+    final_reached = _command_metric_tensor(env, command_name, "final_reached", default=0.0) > 0.5
+    success = final_reached & (ratio >= float(ratio_threshold))
+    return torch.where(success, 1.0 + 4.0 * ratio, torch.zeros_like(ratio)).to(dtype=torch.float32)

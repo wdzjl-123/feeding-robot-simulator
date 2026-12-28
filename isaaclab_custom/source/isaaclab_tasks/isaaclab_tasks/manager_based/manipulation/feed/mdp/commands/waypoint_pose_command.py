@@ -533,7 +533,8 @@ class WaypointPoseCommand(CommandTerm):
             self._tool_frame_quat_local = frame_quat[0].clone()
             self._wp_tool_quat_local = quat_mul(frame_quat, self._wp_tool_quat_local)
         self._last_wp = self._wp_tool_quat_local.shape[0] - 1
-        # Cache the current tool orientation as "home" to reduce wrist twist.
+        self._use_world_orientation = bool(getattr(cfg, "use_world_orientation", False))
+        # Cache the current tool orientation as "home" to reduce wrist twist (ignored when use_world_orientation=True).
         self._home_tool_quat_w = self.robot.data.body_quat_w[:, self.body_idx].clone()
 
         # Optional per-segment tilt profile for semantic scooping (deg about +Y).
@@ -2292,7 +2293,10 @@ class WaypointPoseCommand(CommandTerm):
                 q_frame = self._tool_frame_quat_local.unsqueeze(0).expand_as(q_local)
                 q_local = quat_mul(q_frame, q_local)
                 wp_quat_local = torch.where(scoop_mask.unsqueeze(1), q_local, wp_quat_local)
-        tool_quat_w = quat_mul(self._home_tool_quat_w[env_ids], wp_quat_local)
+        if self._use_world_orientation:
+            tool_quat_w = wp_quat_local
+        else:
+            tool_quat_w = quat_mul(self._home_tool_quat_w[env_ids], wp_quat_local)
 
         # Optional: enforce rim clearance on the IK body (Link6) by lifting the commanded tool position.
         # This is applied only at the bowl waypoint (idx==1).
@@ -2438,6 +2442,9 @@ class WaypointPoseCommandCfg(CommandTermCfg):
 
     tool_frame_roll_deg: float = 0.0
     """Additional roll offset (deg) applied to the tool frame before waypoint yaw/tilt."""
+
+    use_world_orientation: bool = False
+    """If True, interpret composed tool frame + yaw/tilt quaternion directly in world frame instead of multiplying by reset-time home orientation."""
 
     scoop_tilt_deg: float = 10.0
     """Scoop tilt (deg) about +Y at the scoop waypoint."""

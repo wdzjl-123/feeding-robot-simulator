@@ -25,11 +25,15 @@ from .rigid_food import (
     rigid_food_loss_penalty,
     rigid_food_transport_reward,
     rigid_food_transport_success,
+    rigid_food_transport_success_bonus,
     spoon_cavity_up_z,
 )
 
 ROBOT_MOUNTED_LADLE_USD = "source/isaaclab_assets/data/robots/rm65/rm65_with_ladle_visual_scoop.usda"
 ROBOT_MOUNTED_LADLE_MESH_PRIM = "{ENV_REGEX_NS}/Robot/spoon_tip/ladle_visual/geometry/mesh"
+RIGID_REACHABLE_SCENE_CFG = (
+    "source/isaaclab_tasks/isaaclab_tasks/manager_based/manipulation/feed/config/rm65/scene_cfg_rigid_reachable.json"
+)
 MOUNTED_LADLE_CAVITY_OFFSET_M = (0.019, -0.011, -0.029)
 CAD_LINK6_TO_SPOON_TIP_POS = (0.0, 0.003, -0.190)
 CAD_LINK6_TO_SPOON_TIP_QUAT_WXYZ = (1.0, 0.0, 0.0, 0.0)
@@ -174,8 +178,10 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
         # Default to the calibrated mounted-ladle robot USD and watertight kinematic cavity_shell proxy
         # verified on rigid grains, while still honoring any explicit RM65_* overrides from callers/scripts.
         ladle_usd_abs = str((REPO_ROOT / ROBOT_MOUNTED_LADLE_USD).resolve())
+        reachable_scene_abs = str((REPO_ROOT / RIGID_REACHABLE_SCENE_CFG).resolve())
         proxy_defaults = {
             "RM65_ROBOT_USD": ladle_usd_abs,
+            "RM65_SCENE_CFG": reachable_scene_abs,
             "RM65_SPOON_PARTICLE_PROXY_ENABLE": "1",
             "RM65_SPOON_PARTICLE_PROXY_ATTACH_MODE": "kinematic",
             "RM65_SPOON_PARTICLE_PROXY_MODE": "cavity_shell",
@@ -213,18 +219,22 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
             "RM65_SCOOP_SEM_SWEEP_LEN_M": "0.045",
             "RM65_SCOOP_SEM_ENTRY_BACK_M": "0.025",
             "RM65_SCOOP_SEM_LIFT_HEIGHT_M": "0.15",
-            "RM65_TUNE_TOOL_YAW_DEG": "13.8",
-            "RM65_SCOOP_TILT_ENTRY_DEG": "25.0",
-            "RM65_SCOOP_TILT_INSERT_DEG": "25.0",
-            "RM65_SCOOP_TILT_SWEEP_DEG": "25.0",
-            "RM65_SCOOP_TILT_LIFT_DEG": "25.0",
+            "RM65_TUNE_TOOL_YAW_DEG": "0.0",
+            # Exact world-frame carry orientation (q_z(13.8 deg) * q_y(25 deg) -> up_z=+0.906, matching verified scoop).
+            "RM65_TOOL_FRAME_YAW_DEG": "13.8",
+            "RM65_TOOL_FRAME_PITCH_DEG": "25.0",
+            "RM65_TOOL_FRAME_ROLL_DEG": "0.0",
+            "RM65_SCOOP_TILT_ENTRY_DEG": "0.0",
+            "RM65_SCOOP_TILT_INSERT_DEG": "5.0",
+            "RM65_SCOOP_TILT_SWEEP_DEG": "5.0",
+            "RM65_SCOOP_TILT_LIFT_DEG": "0.0",
             "RM65_SCOOP_PHASE0_MIN_PROGRESS": "0.0",
             "RM65_SCOOP_PHASE_END_DIST_M": "0.025",
             "RM65_SCOOP_PHASE_DIST_MAX_START_M": "0.08",
             "RM65_SCOOP_PHASE_DIST_MAX_END_M": "0.05",
-            "RM65_WP_POS_START": "0.10",
+            "RM65_WP_POS_START": "0.08",
             "RM65_WP_POS_END": "0.06",
-            "RM65_WP2_DIST_REWARD_WEIGHT": "1.5",
+            "RM65_WP2_DIST_REWARD_WEIGHT": "2.0",
         }
         for name, value in proxy_defaults.items():
             os.environ.setdefault(name, value)
@@ -295,6 +305,9 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
             max_angular_velocity=rigid_max_angular_velocity,
             max_depenetration_velocity=rigid_max_depenetration_velocity,
         )
+
+        if hasattr(self.commands, "ee_pose") and hasattr(self.commands.ee_pose, "use_world_orientation"):
+            self.commands.ee_pose.use_world_orientation = _env_flag("RM65_USE_WORLD_ORIENTATION", True)
 
         # Honor explicit RM65_LOCK_WAYPOINT_IDX (for Stage-A scoop-only curriculum), default unlocked.
         lock_idx_raw = os.getenv("RM65_LOCK_WAYPOINT_IDX", "").strip()
@@ -516,6 +529,19 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
             },
             time_out=False,
         )
+        success_bonus_weight = _env_float("RM65_RIGID_FOOD_SUCCESS_BONUS_WEIGHT", 1200.0)
+        if success_bonus_weight != 0.0:
+            self.rewards.rigid_food_transport_success_bonus = RewTerm(
+                func=rigid_food_transport_success_bonus,
+                weight=success_bonus_weight,
+                params={
+                    "command_name": "ee_pose",
+                    "asset_name": "food_rigid",
+                    "tool_body_name": "spoon_tip",
+                    "spoon_box": spoon_box,
+                    "ratio_threshold": success_ratio,
+                },
+            )
 
 
 @configclass
@@ -534,9 +560,10 @@ class RM65WaypointRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodEnvCfg):
         spoon_tip_offset_quat_wxyz = CAD_LINK6_TO_SPOON_TIP_QUAT_WXYZ
 
         ik_dls_lambda = _env_float("RM65_IK_DLS_LAMBDA", 0.02)
-        pos_scale = _env_float("RM65_IK_RES_POS_SCALE_M", 0.03)
-        rot_scale = _env_float("RM65_IK_RES_ROT_SCALE_RAD", 0.25)
+        pos_scale = _env_float("RM65_IK_RES_POS_SCALE_M", 0.04)
+        rot_scale = _env_float("RM65_IK_RES_ROT_SCALE_RAD", 0.30)
         raw_clip = _env_float("RM65_IK_RES_RAW_ACTION_CLIP", 1.0)
+        max_joint_delta = _env_float("RM65_IK_MAX_JOINT_DELTA_RAD", 0.06)
         # Keep full 6-DoF pose IK enabled by default so ladle tilt stays controlled and does not spill grains.
         z_hold_enable = _env_flag("RM65_IK_Z_HOLD_ENABLE", False)
         z_hold_wp_idx = int(_env_float("RM65_IK_Z_HOLD_WAYPOINT_IDX", 1))
@@ -613,6 +640,7 @@ class RM65WaypointRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodEnvCfg):
             joint_pos_clamp_phase_min=int(joint_clamp_phase_min),
             joint_pos_clamp_phase_max=int(joint_clamp_phase_max),
             joint_pos_clamp_cmd_t_min=float(joint_clamp_cmd_t_min),
+            max_joint_delta_rad=None if float(max_joint_delta) <= 0.0 else float(max_joint_delta),
         )
         if bool(ik_target_spoon_tip):
             self.actions.arm_action = feed_mdp.CommandResidualIKActionCfg(

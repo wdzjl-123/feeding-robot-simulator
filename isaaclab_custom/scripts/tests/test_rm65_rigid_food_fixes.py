@@ -465,6 +465,12 @@ class TestRM65RigidFoodConfigAndRegistration(unittest.TestCase):
         self.assertGreaterEqual(insert_z, 0.015)
         self.assertGreaterEqual(insert_z + float(cfg.commands.ee_pose.scoop_sem_lift_height), 0.12)
 
+        # World-frame upright carry orientation, smooth joint delta cap, and terminal success bonus
+        self.assertTrue(bool(cfg.commands.ee_pose.use_world_orientation))
+        self.assertIsNotNone(cfg.actions.arm_action.max_joint_delta_rad)
+        self.assertGreater(float(cfg.actions.arm_action.max_joint_delta_rad), 0.0)
+        self.assertIsNotNone(getattr(cfg.rewards, "rigid_food_transport_success_bonus", None))
+
     def test_dead_update_rewards_removed(self):
         from isaaclab_tasks.manager_based.manipulation.feed.feed_env_waypoint import (
             MyCobotReachWaypointEnv,

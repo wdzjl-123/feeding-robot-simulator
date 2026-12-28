@@ -283,6 +283,12 @@ class CommandResidualIKAction(DifferentialInverseKinematicsAction):
             clamped = torch.clamp(joint_pos_des[:, idxs], lower, upper)
             joint_pos_des[:, idxs] = torch.where(self._joint_clamp_active.unsqueeze(1), clamped, joint_pos_des[:, idxs])
 
+        # Smooth per-step joint increment cap prevents sudden waypoint jumps from flinging food out of the ladle.
+        max_dq = getattr(self.cfg, "max_joint_delta_rad", None)
+        if max_dq is not None and float(max_dq) > 0.0:
+            dq = torch.clamp(joint_pos_des - joint_pos, -float(max_dq), float(max_dq))
+            joint_pos_des = joint_pos + dq
+
         # set the joint position command
         self._asset.set_joint_position_target(joint_pos_des, self._joint_ids)
 
@@ -352,3 +358,6 @@ class CommandResidualIKActionCfg(DifferentialInverseKinematicsActionCfg):
 
     joint_pos_clamp_cmd_t_min: float = 0.0
     """Minimum ``scoop_cmd_t`` required to enable joint clamping (0 disables this gate)."""
+
+    max_joint_delta_rad: float | None = None
+    """Optional per-step joint position delta cap (radians) for smooth, spill-free transport."""

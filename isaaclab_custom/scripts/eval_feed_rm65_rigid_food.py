@@ -123,8 +123,9 @@ def _default_bowl_camera(uenv) -> tuple[tuple[float, float, float], tuple[float,
     init_state = getattr(bowl_cfg, "init_state", None) if bowl_cfg is not None else None
     bowl_pos_local = getattr(init_state, "pos", (0.45, -0.06, 0.18))
     target = origins[0] + torch.as_tensor(bowl_pos_local, device=uenv.device, dtype=torch.float32)
-    target = target + torch.tensor([0.00, 0.00, 0.02], device=uenv.device)
-    eye = target + torch.tensor([0.22, -0.28, 0.16], device=uenv.device)
+    # Frame the complete feeding scene (arm wrist, bowl, rigid grains, and face/mouth) clearly.
+    target = target + torch.tensor([-0.04, 0.04, 0.10], device=uenv.device)
+    eye = target + torch.tensor([0.36, -0.44, 0.28], device=uenv.device)
     return tuple(float(x) for x in eye.tolist()), tuple(float(x) for x in target.tolist())
 
 
@@ -133,11 +134,9 @@ def main() -> None:
 
     app = AppLauncher(headless=args.headless, enable_cameras=args.video).app
 
+    import importlib
     import gymnasium as gym
     import isaaclab_tasks  # noqa: F401
-    from isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.agents.rsl_rl_ppo_cfg import (
-        RM65ReachPPORunnerCfg,
-    )
     from isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.rigid_food import rigid_food_in_spoon_ratio
     from isaaclab_tasks.utils.parse_cfg import parse_env_cfg
     from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
@@ -176,7 +175,14 @@ def main() -> None:
         )
     env = RslRlVecEnvWrapper(env)
 
-    runner_cfg = RM65ReachPPORunnerCfg()
+    spec = gym.spec(args.task)
+    agent_cfg_entry = getattr(spec, "kwargs", {}).get(
+        "rsl_rl_cfg_entry_point",
+        "isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.agents.rsl_rl_ppo_cfg:RM65RigidFoodPPORunnerCfg",
+    )
+    mod_path, cls_name = agent_cfg_entry.split(":")
+    runner_cfg_cls = getattr(importlib.import_module(mod_path), cls_name)
+    runner_cfg = runner_cfg_cls()
     runner = OnPolicyRunner(env, runner_cfg.to_dict(), log_dir=str(ckpt_path.parent))
     runner.load(str(ckpt_path))
     policy = runner.get_inference_policy(device=env.unwrapped.device)
