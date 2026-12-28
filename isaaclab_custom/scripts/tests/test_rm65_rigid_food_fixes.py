@@ -478,6 +478,48 @@ class TestRM65RigidFoodConfigAndRegistration(unittest.TestCase):
 
         self.assertNotIn("_update_rewards", MyCobotReachWaypointEnv.__dict__)
 
+    def test_sidemount_rigid_food_env_cfg_and_registration(self):
+        import gymnasium as gym
+        import math
+        import isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo as ppo_pkg
+        from isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.sidemount_rigid_food_env_cfg import (
+            RM65SideMountRigidFoodIKResidualEnvCfg,
+        )
+
+        _ = ppo_pkg
+        spec = gym.spec("Isaac-Feed-RM65-SideMount-RigidFood-PPO-IK-Residual-v0")
+        self.assertIn("rsl_rl_cfg_entry_point", spec.kwargs)
+        self.assertIn("RM65RigidFoodPPORunnerCfg", spec.kwargs["rsl_rl_cfg_entry_point"])
+
+        clean_env = {k: v for k, v in os.environ.items() if not k.startswith("RM65_")}
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            cfg = RM65SideMountRigidFoodIKResidualEnvCfg()
+
+        # Verify exact 60.0 deg right-arm side-mount transform: base_Z_w = (+sqrt(3)/2, 0, -0.5)
+        w, x, y, z = cfg.scene.robot.init_state.rot
+        base_z_w = (2.0 * (x * z + w * y), 2.0 * (y * z - w * x), 1.0 - 2.0 * (x * x + y * y))
+        self.assertAlmostEqual(base_z_w[0], math.sqrt(3.0) / 2.0, places=4)
+        self.assertAlmostEqual(base_z_w[1], 0.0, places=4)
+        self.assertAlmostEqual(base_z_w[2], -0.5, places=4)
+        self.assertEqual(tuple(cfg.scene.robot.init_state.pos), (0.0, 0.0, 0.48))
+
+        # Collidable side-mount USD with +Z real-hardware flange spoon offset
+        self.assertTrue(str(cfg.scene.robot.spawn.usd_path).endswith("rm65_with_ladle_sidemount_collidable.usda"))
+        arm_act = cfg.actions.arm_action
+        self.assertEqual(arm_act.body_name, "Link6")
+        self.assertEqual(tuple(arm_act.body_offset.pos), (0.0, 0.0, 0.160))
+        self.assertEqual(tuple(arm_act.body_offset.rot), (0.0, 1.0, 0.0, 0.0))
+
+        # Collidable wooden table, T-column stand, crossbeam, and proxy-vs-robot collision filter
+        self.assertTrue(bool(cfg.scene.table.spawn.collision_props.collision_enabled))
+        self.assertTrue(bool(cfg.scene.stand_column.spawn.collision_props.collision_enabled))
+        self.assertTrue(bool(cfg.scene.stand_crossbeam.spawn.collision_props.collision_enabled))
+        self.assertIsNotNone(getattr(cfg.events, "spoon_particle_proxy_filter_robot_collisions", None))
+
+        # World-frame upright orientation and smooth joint rate cap
+        self.assertTrue(bool(cfg.commands.ee_pose.use_world_orientation))
+        self.assertGreater(float(arm_act.max_joint_delta_rad), 0.0)
+
 
 if __name__ == "__main__":
     result = unittest.main(exit=False)

@@ -1,0 +1,88 @@
+#usda 1.0
+(
+    defaultPrim = "rm65_matlab"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+# Side-mounted RM65 overlay with REAL robot link collisions preserved (base_link..Link5 + Link6 wrist)
+# and REAL HARDWARE +Z flange spoon mounting (`Link6 +Z = +0.160 m`, Rx(180 deg) so spoon_tip +Z points UP
+# while Link6 +Z points DOWN into the bowl — keeping Link6 >= 18 cm and Link5 >= 35 cm above the tabletop!).
+# Only the obsolete solid CAD scoop (`tool_assembly_from_step`) is deactivated so independent rigid grains
+# interact exclusively with the watertight kinematic `cavity_shell` proxy while arm links genuinely collide
+# with the wooden table, T-column stand, and bowl.
+def Xform "rm65_matlab" (
+    prepend references = @rm65_with_spoon.usd@</rm65_matlab>
+)
+{
+    over "joints"
+    {
+        over "spoon_tip_fixed_joint"
+        {
+            point3f physics:localPos0 = (0.0, 0.0, 0.160)
+            quatf physics:localRot0 = (0.0, 1.0, 0.0, 0.0)
+        }
+    }
+
+    over "Link6"
+    {
+        over "collisions" (
+            instanceable = false
+        )
+        {
+            over "tool_assembly_from_step" (
+                active = false
+            )
+            {
+            }
+        }
+
+        over "visuals" (
+            instanceable = false
+        )
+        {
+            over "tool_assembly_from_step" (
+                active = false
+            )
+            {
+            }
+        }
+
+        # Slim metallic mounting rod visually joining Link6 +Z flange directly to the ladle cup/handle.
+        def Cylinder "spoon_mount_rod"
+        {
+            uniform token axis = "Z"
+            double height = 0.165
+            double radius = 0.005
+            double3 xformOp:translate = (0.0, 0.0, 0.0825)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            color3f[] primvars:displayColor = [(0.75, 0.77, 0.80)]
+        }
+    }
+
+    over "spoon_tip"
+    {
+        quatd xformOp:orient = (0.0, 0.0, 1.0, 0.0)
+        double3 xformOp:translate = (0.0, 0.0, 1.039)
+
+        def Xform "ladle_visual" (
+            prepend references = @../../props/spoon_ladle/spoon.usd@</Spoon>
+        )
+        {
+            double3 xformOp:translate = (0.019, -0.011, -0.029)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            over "geometry"
+            {
+                over "mesh"
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+}

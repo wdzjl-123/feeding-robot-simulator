@@ -329,6 +329,23 @@ def main() -> None:
         print(f"[INFO] Loading checkpoint file: {ckpt_path}", flush=True)
         runner.load(str(ckpt_path))
         print(f"[INFO] Loaded checkpoint file: {ckpt_path}", flush=True)
+    elif os.getenv("RM65_PPO_ZERO_INIT_ACTOR", "0").strip().lower() in ("1", "true", "yes", "on"):
+        # Residual Policy Learning (Silver et al., 2018): near-zero init of the final actor layer
+        # preserves the base IK trajectory at iter 0 so PPO immediately experiences successful food delivery.
+        import torch as _torch
+
+        actor_net = getattr(getattr(runner.alg, "policy", None), "actor", None)
+        if actor_net is not None:
+            last_linear = None
+            for mod in actor_net.modules():
+                if isinstance(mod, _torch.nn.Linear):
+                    last_linear = mod
+            if last_linear is not None:
+                with _torch.no_grad():
+                    last_linear.weight.mul_(0.01)
+                    if last_linear.bias is not None:
+                        last_linear.bias.zero_()
+                print("[INFO] Applied near-zero residual initialization to final actor layer.", flush=True)
     cfg_dict = runner_cfg.to_dict() if hasattr(runner_cfg, "to_dict") else runner_cfg
     print("[DBG] runner cfg keys:", sorted(cfg_dict.keys()), flush=True)
     print("[DBG] num_steps_per_env:", cfg_dict.get("num_steps_per_env", None), flush=True)
