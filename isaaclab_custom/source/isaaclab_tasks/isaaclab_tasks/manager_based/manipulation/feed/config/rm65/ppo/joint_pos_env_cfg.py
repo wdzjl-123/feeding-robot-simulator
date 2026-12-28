@@ -3026,7 +3026,7 @@ class RM65ReachEnvCfg(ReachEnvCfg):
         self.scene.robot = ArticulationCfg(
             prim_path="{ENV_REGEX_NS}/Robot",
             spawn=sim_utils.UsdFileCfg(
-                usd_path=str(RM65_USD_PATH),
+                usd_path=str(_rm65_preferred_usd_path()),
                 activate_contact_sensors=False,
                 rigid_props=sim_utils.RigidBodyPropertiesCfg(disable_gravity=False, max_depenetration_velocity=5.0),
                 articulation_props=sim_utils.ArticulationRootPropertiesCfg(
@@ -4035,7 +4035,7 @@ class RM65ReachEnvCfg(ReachEnvCfg):
             default_proxy_body_name = "spoon_tip"
             default_follow_target_prim = "{ENV_REGEX_NS}/Robot/spoon_tip"
             default_follow_target_body = "spoon_tip"
-            if proxy_mode_norm in ("mesh", "mesh_sdf", "mesh_copy", "tool_mesh", "spoon_mesh"):
+            if proxy_mode_norm in ("mesh", "mesh_sdf", "mesh_copy", "tool_mesh", "spoon_mesh", "cavity_shell"):
                 source_mesh_template = os.getenv(
                     "RM65_SPOON_PARTICLE_PROXY_MESH_SOURCE_PRIM",
                     "{ENV_REGEX_NS}/Robot/Link6/ee_tool/geometry/mesh",
@@ -4637,7 +4637,11 @@ class RM65WaypointIKEnvCfg(RM65WaypointEnvCfg):
         # pose errors (and prevent insertion into the bowl). Users can opt back into direct `spoon_tip` targeting via
         # RM65_IK_TARGET_SPOON_TIP=1 if their setup supports it.
         ik_target_spoon_tip = _env_flag("RM65_IK_TARGET_SPOON_TIP", False)
-        spoon_tip_offset_pos = (0.31000000, -0.07000000, -0.05500000)
+        spoon_tip_offset_pos = (
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_X_M", 0.0),
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_Y_M", 0.003),
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_Z_M", -0.190),
+        )
         spoon_tip_offset_quat_wxyz = (1.0, 0.0, 0.0, 0.0)
 
         # ----------------------------
@@ -4695,7 +4699,11 @@ class RM65WaypointIKResidualEnvCfg(RM65WaypointEnvCfg):
         # Default to targeting Link6 with a fixed tool offset (more robust across backends).
         # Users can opt back into direct `spoon_tip` targeting via RM65_IK_TARGET_SPOON_TIP=1.
         ik_target_spoon_tip = _env_flag("RM65_IK_TARGET_SPOON_TIP", False)
-        spoon_tip_offset_pos = (0.31000000, -0.07000000, -0.05500000)
+        spoon_tip_offset_pos = (
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_X_M", 0.0),
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_Y_M", 0.003),
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_Z_M", -0.190),
+        )
         spoon_tip_offset_quat_wxyz = (1.0, 0.0, 0.0, 0.0)
 
         # ----------------------------

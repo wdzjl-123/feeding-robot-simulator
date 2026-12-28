@@ -57,3 +57,37 @@ class RM65ReachPPORunnerCfg(RslRlOnPolicyRunnerCfg):
         # be conservative with critic explosions
         use_clipped_value_loss=True,
     )
+
+
+@configclass
+class RM65RigidFoodPPORunnerCfg(RslRlOnPolicyRunnerCfg):
+    """PPO runner tuned for multi-grain rigid-food feeding with 16-128 parallel envs."""
+
+    num_steps_per_env = 64
+    max_iterations = 500
+    save_interval = 25
+    experiment_name = "rm65_feed_rigid"
+    run_name = ""
+    policy = RslRlPpoActorCriticCfg(
+        init_noise_std=_env_float("RM65_PPO_INIT_NOISE_STD", 0.35),
+        noise_std_type="log",
+        actor_obs_normalization=True,
+        critic_obs_normalization=True,
+        actor_hidden_dims=[256, 256],
+        critic_hidden_dims=[256, 256],
+        activation="elu",
+    )
+    algorithm = RslRlPpoAlgorithmCfg(
+        value_loss_coef=0.5,
+        clip_param=0.2,
+        entropy_coef=_env_float("RM65_PPO_ENTROPY_COEF", 0.005),
+        num_learning_epochs=_env_int("RM65_PPO_EPOCHS", 5),
+        num_mini_batches=_env_int("RM65_PPO_MINIBATCHES", 4),
+        learning_rate=_env_float("RM65_PPO_LR", 3.0e-4),
+        schedule="adaptive",
+        gamma=0.99,
+        lam=0.95,
+        desired_kl=0.01,
+        max_grad_norm=1.0,
+        use_clipped_value_loss=True,
+    )

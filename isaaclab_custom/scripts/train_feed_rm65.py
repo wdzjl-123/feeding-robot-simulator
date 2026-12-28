@@ -39,8 +39,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--agent-cfg",
         type=str,
-        default="isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.agents.rsl_rl_ppo_cfg:RM65ReachPPORunnerCfg",
-        help="Agent runner cfg entrypoint (e.g. ...:RM65ReachPPORunnerCfg)",
+        default=None,
+        help="Agent runner cfg entrypoint (defaults to task gym spec rsl_rl_cfg_entry_point).",
     )
     parser.add_argument(
         "--headless",
@@ -234,8 +234,15 @@ def main() -> None:
     print(f"[DBG] gym spec entry_point: {spec.entry_point}", flush=True)
     print(f"[DBG] gym spec kwargs keys: {list(getattr(spec, 'kwargs', {}).keys())}", flush=True)
 
-    # Resolve runner cfg from string entry point
-    module_path, class_name = args.agent_cfg.split(":")
+    # Resolve runner cfg from CLI override or gym task registration
+    agent_cfg_entry = args.agent_cfg
+    if not agent_cfg_entry:
+        agent_cfg_entry = getattr(spec, "kwargs", {}).get(
+            "rsl_rl_cfg_entry_point",
+            "isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.agents.rsl_rl_ppo_cfg:RM65ReachPPORunnerCfg",
+        )
+    args.agent_cfg = agent_cfg_entry
+    module_path, class_name = agent_cfg_entry.split(":")
     runner_cfg_cls = getattr(importlib.import_module(module_path), class_name)
 
     ckpt_path = None
@@ -414,14 +421,14 @@ def main() -> None:
     class _EarlyStop(Exception):
         pass
 
-    orig_logger_log = runner.logger.log
+    has_runner_logger = hasattr(runner, "logger") and hasattr(runner.logger, "log")
+    orig_logger_log = runner.logger.log if has_runner_logger else None
+    orig_runner_log = runner.log if not has_runner_logger else None
 
-    def _maybe_save_best(it: int) -> bool:
+    def _maybe_save_best(it: int, ep_extras: list[dict], device: str) -> bool:
         nonlocal best_value, best_value2, best_score, best_it, warned_best_missing, warned_best2_missing
         if not save_best:
             return False
-        device = getattr(runner.logger, "device", "cpu")
-        ep_extras = getattr(runner.logger, "ep_extras", [])
 
         def _warn_missing(which: str, key: str):
             nonlocal warned_best_missing, warned_best2_missing
@@ -568,28 +575,12 @@ def main() -> None:
         warned_near_field = False
         progress_ema = None
 
-        def _logger_log_with_checks(
-            it: int,
-            start_it: int,
-            total_it: int,
-            collect_time: float,
-            learn_time: float,
-            loss_dict: dict,
-            learning_rate: float,
-            action_std,
-            rnd_weight,
-            print_minimal: bool = False,
-            width: int = 80,
-            pad: int = 40,
-        ) -> None:
+        def _pre_checks(it: int, start_it: int, ep_extras: list[dict], device: str) -> dict:
             nonlocal best_min_dist, near_field_seen, warned_near_field, progress_ema
 
-            _maybe_save_best(int(it))
+            _maybe_save_best(int(it), ep_extras, device)
 
-            device = getattr(runner.logger, "device", "cpu")
-            ep_extras = getattr(runner.logger, "ep_extras", [])
             stats = {k: _mean_extra(ep_extras, key, device) for k, key in _check_keys.items()}
-
             min_dist = stats.get("min_dist_to_wp", None)
             pos_thr = stats.get("pos_threshold_now", None)
             within = stats.get("within_threshold", None)
@@ -660,23 +651,16 @@ def main() -> None:
                     },
                 }
                 checks_file.write(json.dumps(rec) + "\n")
+            return stats
 
-            orig_logger_log(
-                it=it,
-                start_it=start_it,
-                total_it=total_it,
-                collect_time=collect_time,
-                learn_time=learn_time,
-                loss_dict=loss_dict,
-                learning_rate=learning_rate,
-                action_std=action_std,
-                rnd_weight=rnd_weight,
-                print_minimal=print_minimal,
-                width=width,
-                pad=pad,
-            )
-
-            # Single-line status (kept short for grepping in train_log.txt).
+        def _post_checks(it: int, stats: dict) -> None:
+            min_dist = stats.get("min_dist_to_wp", None)
+            pos_thr = stats.get("pos_threshold_now", None)
+            within = stats.get("within_threshold", None)
+            hold = stats.get("hold_reached", None)
+            ori_err = stats.get("orientation_error", None)
+            ori_thr = stats.get("ori_threshold_now", None)
+            prog = stats.get("reach_progress_delta", None)
             if args.checks:
                 print(
                     "[CHECK] it={it} "
@@ -697,41 +681,99 @@ def main() -> None:
                 )
             _maybe_early_stop(int(it))
 
-        runner.logger.log = _logger_log_with_checks  # type: ignore[method-assign]
+        if has_runner_logger:
+            def _logger_log_with_checks(
+                it: int,
+                start_it: int,
+                total_it: int,
+                collect_time: float,
+                learn_time: float,
+                loss_dict: dict,
+                learning_rate: float,
+                action_std,
+                rnd_weight,
+                print_minimal: bool = False,
+                width: int = 80,
+                pad: int = 40,
+            ) -> None:
+                device = getattr(runner.logger, "device", "cpu")
+                ep_extras = getattr(runner.logger, "ep_extras", [])
+                stats = _pre_checks(int(it), int(start_it), ep_extras, device)
+                orig_logger_log(
+                    it=it,
+                    start_it=start_it,
+                    total_it=total_it,
+                    collect_time=collect_time,
+                    learn_time=learn_time,
+                    loss_dict=loss_dict,
+                    learning_rate=learning_rate,
+                    action_std=action_std,
+                    rnd_weight=rnd_weight,
+                    print_minimal=print_minimal,
+                    width=width,
+                    pad=pad,
+                )
+                _post_checks(int(it), stats)
+
+            runner.logger.log = _logger_log_with_checks  # type: ignore[method-assign]
+        else:
+            def _runner_log_with_checks(locs: dict, width: int = 80, pad: int = 35) -> None:
+                it = int(locs.get("it", 0))
+                start_it = int(locs.get("start_iter", 0))
+                ep_extras = list(locs.get("ep_infos", []) or [])
+                device = str(getattr(runner, "device", "cpu"))
+                stats = _pre_checks(it, start_it, ep_extras, device)
+                orig_runner_log(locs, width=width, pad=pad)
+                _post_checks(it, stats)
+
+            runner.log = _runner_log_with_checks  # type: ignore[method-assign]
     else:
         # Even if checks are disabled, still support best-checkpoint saving.
-        def _logger_log_with_best(
-            it: int,
-            start_it: int,
-            total_it: int,
-            collect_time: float,
-            learn_time: float,
-            loss_dict: dict,
-            learning_rate: float,
-            action_std,
-            rnd_weight,
-            print_minimal: bool = False,
-            width: int = 80,
-            pad: int = 40,
-        ) -> None:
-            _maybe_save_best(int(it))
-            orig_logger_log(
-                it=it,
-                start_it=start_it,
-                total_it=total_it,
-                collect_time=collect_time,
-                learn_time=learn_time,
-                loss_dict=loss_dict,
-                learning_rate=learning_rate,
-                action_std=action_std,
-                rnd_weight=rnd_weight,
-                print_minimal=print_minimal,
-                width=width,
-                pad=pad,
-            )
-            _maybe_early_stop(int(it))
+        if has_runner_logger:
+            def _logger_log_with_best(
+                it: int,
+                start_it: int,
+                total_it: int,
+                collect_time: float,
+                learn_time: float,
+                loss_dict: dict,
+                learning_rate: float,
+                action_std,
+                rnd_weight,
+                print_minimal: bool = False,
+                width: int = 80,
+                pad: int = 40,
+            ) -> None:
+                device = getattr(runner.logger, "device", "cpu")
+                ep_extras = getattr(runner.logger, "ep_extras", [])
+                _maybe_save_best(int(it), ep_extras, device)
+                orig_logger_log(
+                    it=it,
+                    start_it=start_it,
+                    total_it=total_it,
+                    collect_time=collect_time,
+                    learn_time=learn_time,
+                    loss_dict=loss_dict,
+                    learning_rate=learning_rate,
+                    action_std=action_std,
+                    rnd_weight=rnd_weight,
+                    print_minimal=print_minimal,
+                    width=width,
+                    pad=pad,
+                )
+                _maybe_early_stop(int(it))
 
-        runner.logger.log = _logger_log_with_best  # type: ignore[method-assign]
+            runner.logger.log = _logger_log_with_best  # type: ignore[method-assign]
+        else:
+            def _runner_log_with_best(locs: dict, width: int = 80, pad: int = 35) -> None:
+                it = int(locs.get("it", 0))
+                ep_extras = list(locs.get("ep_infos", []) or [])
+                device = str(getattr(runner, "device", "cpu"))
+                _maybe_save_best(it, ep_extras, device)
+                orig_runner_log(locs, width=width, pad=pad)
+                _maybe_early_stop(it)
+
+            runner.log = _runner_log_with_best  # type: ignore[method-assign]
 
     try:
         print("[DBG] entering runner.learn", flush=True)

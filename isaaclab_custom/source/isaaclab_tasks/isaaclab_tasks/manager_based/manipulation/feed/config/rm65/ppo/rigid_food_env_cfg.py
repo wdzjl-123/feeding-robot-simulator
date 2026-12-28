@@ -15,16 +15,24 @@ from isaaclab.utils import configclass
 import isaaclab_tasks.manager_based.manipulation.feed.mdp as feed_mdp
 
 from .food_particles import setup_spoon_mesh_collision
-from .joint_pos_env_cfg import RM65WaypointEnvCfg, _env_flag, _env_float
+from .joint_pos_env_cfg import REPO_ROOT, RM65WaypointEnvCfg, _env_flag, _env_float
 from .rigid_food import (
     reset_rigid_food,
     rigid_food_capture_delta_reward,
     rigid_food_carry_reward,
+    rigid_food_centroid_rel_spoon,
     rigid_food_in_spoon_ratio,
     rigid_food_loss_penalty,
     rigid_food_transport_reward,
     rigid_food_transport_success,
+    spoon_cavity_up_z,
 )
+
+ROBOT_MOUNTED_LADLE_USD = "source/isaaclab_assets/data/robots/rm65/rm65_with_ladle_visual_scoop.usda"
+ROBOT_MOUNTED_LADLE_MESH_PRIM = "{ENV_REGEX_NS}/Robot/spoon_tip/ladle_visual/geometry/mesh"
+MOUNTED_LADLE_CAVITY_OFFSET_M = (0.019, -0.011, -0.029)
+CAD_LINK6_TO_SPOON_TIP_POS = (0.0, 0.003, -0.190)
+CAD_LINK6_TO_SPOON_TIP_QUAT_WXYZ = (1.0, 0.0, 0.0, 0.0)
 
 
 def _rigid_food_ratio_obs(
@@ -32,7 +40,7 @@ def _rigid_food_ratio_obs(
     *,
     asset_name: str,
     tool_body_name: str,
-    spoon_box: tuple[float, float, float, float, float],
+    spoon_box: tuple[float, float, float, float, float] | dict,
 ):
     return rigid_food_in_spoon_ratio(
         env,
@@ -57,6 +65,47 @@ def _spoon_box_tuple(value) -> tuple[float, float, float, float, float]:
         bowl_center_z - 0.5 * bowl_height,
         bowl_center_z + 0.5 * bowl_height,
     )
+
+
+def _rigid_food_spoon_box(configured_spoon_box) -> dict | tuple[float, float, float, float, float]:
+    """Build the calibrated cavity-SDF descriptor for rigid-food counting (with optional box override)."""
+    count_mode = os.getenv("RM65_FOOD_SPOON_COUNT_MODE", "cavity_sdf").strip().lower()
+    fallback = _spoon_box_tuple(
+        configured_spoon_box.get("fallback") if isinstance(configured_spoon_box, dict) else configured_spoon_box
+    )
+    if count_mode in ("box", "aabb", "legacy"):
+        return fallback
+    sdf_path = (
+        os.getenv(
+            "RM65_FOOD_CAVITY_SDF_PATH",
+            "source/isaaclab_assets/data/props/spoon_ladle/spoon_cavity_sdf_r128.npz",
+        ).strip()
+        or "source/isaaclab_assets/data/props/spoon_ladle/spoon_cavity_sdf_r128.npz"
+    )
+    offset = (
+        _env_float("RM65_FOOD_CAVITY_SDF_OFFSET_X_M", MOUNTED_LADLE_CAVITY_OFFSET_M[0]),
+        _env_float("RM65_FOOD_CAVITY_SDF_OFFSET_Y_M", MOUNTED_LADLE_CAVITY_OFFSET_M[1]),
+        _env_float("RM65_FOOD_CAVITY_SDF_OFFSET_Z_M", MOUNTED_LADLE_CAVITY_OFFSET_M[2]),
+    )
+    rot_wxyz = (
+        _env_float("RM65_FOOD_CAVITY_SDF_ROT_W", 1.0),
+        _env_float("RM65_FOOD_CAVITY_SDF_ROT_X", 0.0),
+        _env_float("RM65_FOOD_CAVITY_SDF_ROT_Y", 0.0),
+        _env_float("RM65_FOOD_CAVITY_SDF_ROT_Z", 0.0),
+    )
+    return {
+        "mode": "cavity_sdf",
+        "sdf_path": sdf_path,
+        "strict": _env_flag("RM65_FOOD_CAVITY_SDF_STRICT", False),
+        "threshold_start": _env_float("RM65_FOOD_CAVITY_SDF_THRESH_START_M", 0.0),
+        "threshold_end": _env_float("RM65_FOOD_CAVITY_SDF_THRESH_END_M", 0.0),
+        "threshold_ramp_steps": int(_env_float("RM65_FOOD_CAVITY_SDF_THRESH_RAMP_STEPS", 0)),
+        "threshold_margin": _env_float("RM65_FOOD_CAVITY_SDF_MARGIN_M", 0.0),
+        "fill_value": _env_float("RM65_FOOD_CAVITY_SDF_FILL_VALUE", 1.0),
+        "offset": offset,
+        "rot_wxyz": rot_wxyz,
+        "fallback": fallback,
+    }
 
 
 def _rigid_food_collection_cfg(
@@ -122,11 +171,70 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
     """RM65 waypoint feed task using rigid spheres instead of PhysX particles."""
 
     def __post_init__(self):
+        # Default to the calibrated mounted-ladle robot USD and watertight kinematic cavity_shell proxy
+        # verified on rigid grains, while still honoring any explicit RM65_* overrides from callers/scripts.
+        ladle_usd_abs = str((REPO_ROOT / ROBOT_MOUNTED_LADLE_USD).resolve())
+        proxy_defaults = {
+            "RM65_ROBOT_USD": ladle_usd_abs,
+            "RM65_SPOON_PARTICLE_PROXY_ENABLE": "1",
+            "RM65_SPOON_PARTICLE_PROXY_ATTACH_MODE": "kinematic",
+            "RM65_SPOON_PARTICLE_PROXY_MODE": "cavity_shell",
+            "RM65_SPOON_PARTICLE_PROXY_MESH_SOURCE_PRIM": ROBOT_MOUNTED_LADLE_MESH_PRIM,
+            "RM65_SPOON_PARTICLE_PROXY_MESH_COLLISION_MODE": "sdf",
+            "RM65_SPOON_PARTICLE_PROXY_MESH_MIRROR_XFORMS": "1",
+            "RM65_SPOON_PARTICLE_PROXY_MESH_ALIGN_TO_SOURCE": "1",
+            "RM65_SPOON_PARTICLE_PROXY_AUTO_ALIGN": "0",
+            "RM65_SPOON_PARTICLE_PROXY_FOLLOW_TARGET_PRIM": "{ENV_REGEX_NS}/Robot/spoon_tip",
+            "RM65_SPOON_PARTICLE_PROXY_FOLLOW_TARGET_BODY": "spoon_tip",
+            "RM65_SPOON_PARTICLE_PROXY_BODY_NAME": "spoon_tip",
+            "RM65_SPOON_PARTICLE_PROXY_VISIBLE": "0",
+            "RM65_SPOON_PARTICLE_PROXY_FOLLOW_WRITE_USD_XFORM": "0",
+            "RM65_SPOON_PARTICLE_PROXY_MAX_CONTACT_IMPULSE": "-1",
+            "RM65_SPOON_PARTICLE_PROXY_STATIC_FRICTION": "1.20",
+            "RM65_SPOON_PARTICLE_PROXY_DYNAMIC_FRICTION": "1.00",
+            "RM65_SPOON_PARTICLE_PROXY_RESTITUTION": "0.0",
+            "RM65_SPOON_PARTICLE_PROXY_FRICTION_COMBINE": "max",
+            "RM65_SPOON_PARTICLE_PROXY_RESTITUTION_COMBINE": "min",
+            "RM65_SPOON_PARTICLE_PROXY_HIDE_SOURCE_VISUAL": "0",
+            "RM65_SPOON_PARTICLE_PROXY_DISABLE_SOURCE_COLLISION": "1",
+            "RM65_SPOON_PARTICLE_PROXY_FILTER_SOURCE_PARTICLE_COLLISIONS": "1",
+            "RM65_SPOON_PARTICLE_PROXY_FILTER_ROBOT_COLLISIONS": "1",
+            "RM65_SPOON_PARTICLE_PROXY_FILTER_BOWL_COLLISIONS": "1",
+            "RM65_SPOON_SDF_RESOLUTION": "256",
+            "RM65_SPOON_SDF_SUBGRID": "6",
+            "RM65_SPOON_SDF_BAND": "0.006",
+            "RM65_SPOON_SDF_MARGIN": "0.0015",
+            # Calibrated bowl-relative scoop trajectory (prevents insert below bowl floor when food_enable=0)
+            "RM65_WP_BOTTOM_X": "-0.010",
+            "RM65_WP_BOTTOM_Y": "-0.010",
+            "RM65_WP_BOTTOM_Z": "0.055",
+            "RM65_SCOOP_SEM_ENTRY_HEIGHT_M": "0.12",
+            "RM65_SCOOP_SEM_TARGET_Z_M": "0.022",
+            "RM65_SCOOP_SEM_SWEEP_LEN_M": "0.045",
+            "RM65_SCOOP_SEM_ENTRY_BACK_M": "0.025",
+            "RM65_SCOOP_SEM_LIFT_HEIGHT_M": "0.15",
+            "RM65_TUNE_TOOL_YAW_DEG": "13.8",
+            "RM65_SCOOP_TILT_ENTRY_DEG": "25.0",
+            "RM65_SCOOP_TILT_INSERT_DEG": "25.0",
+            "RM65_SCOOP_TILT_SWEEP_DEG": "25.0",
+            "RM65_SCOOP_TILT_LIFT_DEG": "25.0",
+            "RM65_SCOOP_PHASE0_MIN_PROGRESS": "0.0",
+            "RM65_SCOOP_PHASE_END_DIST_M": "0.025",
+            "RM65_SCOOP_PHASE_DIST_MAX_START_M": "0.08",
+            "RM65_SCOOP_PHASE_DIST_MAX_END_M": "0.05",
+            "RM65_WP_POS_START": "0.10",
+            "RM65_WP_POS_END": "0.06",
+            "RM65_WP2_DIST_REWARD_WEIGHT": "1.5",
+        }
+        for name, value in proxy_defaults.items():
+            os.environ.setdefault(name, value)
+
         overrides = {
             "RM65_FOOD_ENABLE": "0",
-            "RM65_FORCE_LOCK_WAYPOINT": "0",
             "RM65_SCOOP_TERM_ENABLE": "0",
         }
+        if not os.getenv("RM65_FORCE_LOCK_WAYPOINT", "").strip():
+            overrides["RM65_FORCE_LOCK_WAYPOINT"] = "0"
         previous = {name: os.environ.get(name) for name in overrides}
         try:
             for name, value in overrides.items():
@@ -141,7 +249,7 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
 
         # Tuned high-density rigid-food preset for RM65:
         # - keeps 220 rigid grains inside the bowl after settling more reliably than the old sparse defaults
-        # - remains light enough for scripted visualization / short debugging runs on a single env
+        # - training runs can override RM65_RIGID_FOOD_COUNT (e.g., 48-64 with larger radius) for faster throughput
         rigid_count = max(1, int(_env_float("RM65_RIGID_FOOD_COUNT", 220)))
         rigid_radius = _env_float("RM65_RIGID_FOOD_RADIUS_M", 0.0035)
         rigid_mass = _env_float("RM65_RIGID_FOOD_MASS_KG", 0.00035)
@@ -163,17 +271,13 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
         rigid_max_linear_velocity = _env_float("RM65_RIGID_FOOD_MAX_LINEAR_VEL", 5.0)
         rigid_max_angular_velocity = _env_float("RM65_RIGID_FOOD_MAX_ANGULAR_VEL", 100.0)
         rigid_max_depenetration_velocity = _env_float("RM65_RIGID_FOOD_MAX_DEPEN_VEL", 2.0)
-        # Rigid-food rewards still use the legacy tuple API, but keep the
-        # original cavity-SDF descriptor available to visual verifiers.  The
-        # tuple conversion below must not discard the SDF path/alignment
-        # metadata that was assembled by RM65WaypointEnvCfg.
+
+        # Use the calibrated cavity-SDF descriptor directly for rigid-food observations, rewards, and
+        # termination so training signals match the physical mounted-ladle collision shell.
         configured_spoon_box = getattr(self, "_food_spoon_box", None)
-        if isinstance(configured_spoon_box, dict):
-            self._food_cavity_sdf_box = dict(configured_spoon_box)
-        else:
-            self._food_cavity_sdf_box = None
-        spoon_box = _spoon_box_tuple(configured_spoon_box)
+        spoon_box = _rigid_food_spoon_box(configured_spoon_box)
         self._food_spoon_box = spoon_box
+        self._food_cavity_sdf_box = dict(spoon_box) if isinstance(spoon_box, dict) else None
         self._rigid_food_count = int(rigid_count)
         self.scene.food_rigid = _rigid_food_collection_cfg(
             count=rigid_count,
@@ -192,7 +296,14 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
             max_depenetration_velocity=rigid_max_depenetration_velocity,
         )
 
-        if hasattr(self.commands, "ee_pose") and hasattr(self.commands.ee_pose, "lock_waypoint_idx"):
+        # Honor explicit RM65_LOCK_WAYPOINT_IDX (for Stage-A scoop-only curriculum), default unlocked.
+        lock_idx_raw = os.getenv("RM65_LOCK_WAYPOINT_IDX", "").strip()
+        if (
+            not lock_idx_raw
+            and not _env_flag("RM65_FORCE_LOCK_WAYPOINT", False)
+            and hasattr(self.commands, "ee_pose")
+            and hasattr(self.commands.ee_pose, "lock_waypoint_idx")
+        ):
             self.commands.ee_pose.lock_waypoint_idx = None
 
         self.events.food_particles_spawn = None
@@ -218,7 +329,7 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
                     "mesh_prim_path": (
                         os.getenv("RM65_SPOON_COLLISION_PRIM", "").strip()
                         or os.getenv("RM65_FOOD_SPOON_AUTO_PRIM", "").strip()
-                        or "/World/envs/env_0/Robot/Link6/ee_tool/geometry/mesh"
+                        or ROBOT_MOUNTED_LADLE_MESH_PRIM
                     ),
                     "mode": spoon_collision_mode,
                     "collision_enabled": True,
@@ -268,16 +379,47 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
                     "spoon_box": spoon_box,
                 },
             )
+            self.observations.policy.food_centroid_rel_spoon = ObsTerm(
+                func=rigid_food_centroid_rel_spoon,
+                params={
+                    "asset_name": "food_rigid",
+                    "tool_body_name": "spoon_tip",
+                    "scale": 0.25,
+                    "clip_max": 2.0,
+                },
+            )
+            self.observations.policy.spoon_cavity_up_z = ObsTerm(
+                func=spoon_cavity_up_z,
+                params={
+                    "tool_body_name": "spoon_tip",
+                },
+            )
 
-        self.rewards.food_particle_scoop = None
-        self.rewards.food_particle_carry = None
-        self.rewards.food_particle_retain = None
-        self.rewards.food_particle_spill = None
-        self.rewards.success_bonus = None
-        if hasattr(self.rewards, "scoop_success_bonus"):
-            self.rewards.scoop_success_bonus = None
-        if hasattr(self.rewards, "waypoint_advance_bonus"):
-            self.rewards.waypoint_advance_bonus = None
+        # Clean up legacy particle rewards, conflicting posture/outside/hover penalties, and
+        # per-step in-bowl camping rewards (scoop_enter/depth/insert_progress) so PPO is driven
+        # to capture grains, lift above the rim, and transport to the mouth instead of camping in the bowl.
+        for legacy_reward in (
+            "food_particle_scoop",
+            "food_particle_carry",
+            "food_particle_retain",
+            "food_particle_spill",
+            "success_bonus",
+            "scoop_success_bonus",
+            "scoop_posture_penalty",
+            "scoop_posture_reward",
+            "scoop_outside_penalty",
+            "scoop_hover_penalty",
+            "joint2_height_penalty",
+            "scoop_enter",
+            "scoop_depth",
+            "scoop_depth_dense",
+            "scoop_insert_progress",
+        ):
+            if hasattr(self.rewards, legacy_reward):
+                setattr(self.rewards, legacy_reward, None)
+
+        if hasattr(self.rewards, "waypoint_advance_bonus") and self.rewards.waypoint_advance_bonus is not None:
+            self.rewards.waypoint_advance_bonus.weight = _env_float("RM65_RIGID_FOOD_WP_ADVANCE_WEIGHT", 5.0)
 
         self.terminations.final_waypoint_reached = None
         if hasattr(self.terminations, "scoop_semantic_success"):
@@ -286,15 +428,15 @@ class RM65WaypointRigidFoodEnvCfg(RM65WaypointEnvCfg):
         rim_height = _env_float("RM65_SCOOP_BOWL_RIM_HEIGHT_M", 0.085)
         lift_margin = _env_float("RM65_RIGID_FOOD_LIFT_MARGIN_M", _env_float("RM65_FOOD_LIFT_MARGIN_M", 0.01))
         lift_band = _env_float("RM65_RIGID_FOOD_LIFT_BAND_M", _env_float("RM65_FOOD_LIFT_BAND_M", 0.03))
-        capture_weight = _env_float("RM65_RIGID_FOOD_CAPTURE_WEIGHT", 24.0)
-        carry_weight = _env_float("RM65_RIGID_FOOD_CARRY_WEIGHT", 8.0)
-        transport_weight = _env_float("RM65_RIGID_FOOD_TRANSPORT_WEIGHT", 24.0)
-        loss_weight = _env_float("RM65_RIGID_FOOD_LOSS_WEIGHT", -12.0)
-        capture_gate_start = _env_float("RM65_RIGID_FOOD_CAPTURE_PROGRESS_START", 0.15)
+        capture_weight = _env_float("RM65_RIGID_FOOD_CAPTURE_WEIGHT", 60.0)
+        carry_weight = _env_float("RM65_RIGID_FOOD_CARRY_WEIGHT", 40.0)
+        transport_weight = _env_float("RM65_RIGID_FOOD_TRANSPORT_WEIGHT", 80.0)
+        loss_weight = _env_float("RM65_RIGID_FOOD_LOSS_WEIGHT", -20.0)
+        capture_gate_start = _env_float("RM65_RIGID_FOOD_CAPTURE_PROGRESS_START", 0.05)
         capture_gate_band = _env_float("RM65_RIGID_FOOD_CAPTURE_PROGRESS_BAND", 0.10)
-        carry_gate_start = _env_float("RM65_RIGID_FOOD_CARRY_PROGRESS_START", 0.25)
+        carry_gate_start = _env_float("RM65_RIGID_FOOD_CARRY_PROGRESS_START", 0.15)
         carry_gate_band = _env_float("RM65_RIGID_FOOD_CARRY_PROGRESS_BAND", 0.15)
-        success_ratio = _env_float("RM65_RIGID_FOOD_SUCCESS_RATIO", 0.12)
+        success_ratio = _env_float("RM65_RIGID_FOOD_SUCCESS_RATIO", 0.06)
 
         if capture_weight != 0.0:
             self.rewards.rigid_food_capture_delta = RewTerm(
@@ -384,21 +526,25 @@ class RM65WaypointRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodEnvCfg):
         super().__post_init__()
 
         ik_target_spoon_tip = _env_flag("RM65_IK_TARGET_SPOON_TIP", False)
-        spoon_tip_offset_pos = (0.31000000, -0.07000000, -0.05500000)
-        spoon_tip_offset_quat_wxyz = (1.0, 0.0, 0.0, 0.0)
+        spoon_tip_offset_pos = (
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_X_M", CAD_LINK6_TO_SPOON_TIP_POS[0]),
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_Y_M", CAD_LINK6_TO_SPOON_TIP_POS[1]),
+            _env_float("RM65_IK_SPOON_TIP_OFFSET_Z_M", CAD_LINK6_TO_SPOON_TIP_POS[2]),
+        )
+        spoon_tip_offset_quat_wxyz = CAD_LINK6_TO_SPOON_TIP_QUAT_WXYZ
 
-        ik_dls_lambda = _env_float("RM65_IK_DLS_LAMBDA", 0.001)
+        ik_dls_lambda = _env_float("RM65_IK_DLS_LAMBDA", 0.02)
         pos_scale = _env_float("RM65_IK_RES_POS_SCALE_M", 0.03)
         rot_scale = _env_float("RM65_IK_RES_ROT_SCALE_RAD", 0.25)
         raw_clip = _env_float("RM65_IK_RES_RAW_ACTION_CLIP", 1.0)
-        z_hold_default = not bool(ik_target_spoon_tip)
-        z_hold_enable = _env_flag("RM65_IK_Z_HOLD_ENABLE", z_hold_default)
+        # Keep full 6-DoF pose IK enabled by default so ladle tilt stays controlled and does not spill grains.
+        z_hold_enable = _env_flag("RM65_IK_Z_HOLD_ENABLE", False)
         z_hold_wp_idx = int(_env_float("RM65_IK_Z_HOLD_WAYPOINT_IDX", 1))
         z_hold_phase_max = int(_env_float("RM65_IK_Z_HOLD_PHASE_MAX", 1))
         z_hold_enter_m = _env_float("RM65_IK_Z_HOLD_ENTER_M", 0.02)
         z_hold_exit_m = _env_float("RM65_IK_Z_HOLD_EXIT_M", 0.01)
         ori_relax_use_position_ik = _env_flag("RM65_IK_ORI_RELAX_USE_POSITION_IK", True)
-        ori_relax_default = not bool(ik_target_spoon_tip)
+        ori_relax_default = False
 
         def _env_maybe_float(name: str) -> float | None:
             raw = os.getenv(name, "").strip()

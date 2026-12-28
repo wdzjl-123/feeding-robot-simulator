@@ -27,7 +27,7 @@ gym.register(
             "isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.rigid_food_env_cfg:"
             "RM65WaypointRigidFoodEnvCfg"
         ),
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:RM65ReachPPORunnerCfg",
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:RM65RigidFoodPPORunnerCfg",
     },
 )
 
@@ -40,6 +40,7 @@ gym.register(
             "isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.rigid_food_env_cfg:"
             "RM65WaypointRigidFoodIKResidualEnvCfg"
         ),
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:RM65RigidFoodPPORunnerCfg",
     },
 )
 
@@ -66,6 +67,7 @@ gym.register(
     disable_env_checker=True,
     kwargs={
         "env_cfg_entry_point": "isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.joint_pos_env_cfg:RM65WaypointIKEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:RM65ReachPPORunnerCfg",
     },
 )
 
@@ -75,6 +77,7 @@ gym.register(
     disable_env_checker=True,
     kwargs={
         "env_cfg_entry_point": "isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.joint_pos_env_cfg:RM65WaypointIKResidualEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:RM65ReachPPORunnerCfg",
     },
 )
 

@@ -104,17 +104,6 @@ class MyCobotReachWaypointEnv(ManagerBasedRLEnv):
             self._phase[env_ids] = 0
         return super()._reset_idx(env_ids)
 
-    def _update_rewards(self):
-        super()._update_rewards()
-        # spoon-level constraint: align EE z-axis with world z
-        ee_q = self.scene["robot"].data.body_state_w[self.ee_body_name, "q"]
-        ee_z = quat_apply(ee_q, torch.tensor([0.0, 0.0, 1.0], device=self.device))
-        cos_err = 1.0 - torch.sum(ee_z * torch.tensor([0.0, 0.0, 1.0], device=self.device), dim=-1).clamp(-1, 1)
-        # weaker level penalty during scoop (phase 1), stronger during feed (phase 2)
-        level_weight = torch.where(self._phase == 1, 0.05, 0.2)
-        spoon_level_penalty = -level_weight * cos_err.pow(2)
-        self._reward_buf += spoon_level_penalty
-
     def _update_waypoint_command(self):
         # resolve body index once
         if self._ee_body_idx is None:
