@@ -247,6 +247,18 @@ class CommandResidualIKAction(DifferentialInverseKinematicsAction):
 
                     self._joint_clamp_active[:] = active
 
+        # Optional smooth Cartesian lookahead cap: prevents large waypoint transitions (e.g. lift -> mouth)
+        # from commanding a 15+ cm single-step jump that generates high horizontal acceleration and spills
+        # grains out of a shallow real stainless-steel spoon.
+        max_ee_pos_step = getattr(self.cfg, "max_ee_pos_step_m", None)
+        if max_ee_pos_step is not None and float(max_ee_pos_step) > 0.0:
+            ee_pos_b, _ = self._compute_frame_pose()
+            des_pos_b = cmd_pos_b + self._processed_actions[:, 0:3]
+            delta_p = des_pos_b - ee_pos_b
+            dist_p = torch.linalg.norm(delta_p, dim=-1, keepdim=True)
+            scale_p = torch.clamp(float(max_ee_pos_step) / torch.clamp(dist_p, min=1.0e-8), max=1.0)
+            cmd_pos_b = ee_pos_b + delta_p * scale_p - self._processed_actions[:, 0:3]
+
         # set IK desired pose = command_pose (+ residual delta pose)
         self._ik_controller.set_command(self._processed_actions, cmd_pos_b, cmd_quat_b)
         # set position-only IK desired (uses only dpos; rotation is unconstrained)
@@ -283,11 +295,15 @@ class CommandResidualIKAction(DifferentialInverseKinematicsAction):
             clamped = torch.clamp(joint_pos_des[:, idxs], lower, upper)
             joint_pos_des[:, idxs] = torch.where(self._joint_clamp_active.unsqueeze(1), clamped, joint_pos_des[:, idxs])
 
-        # Smooth per-step joint increment cap prevents sudden waypoint jumps from flinging food out of the ladle.
+        # Smooth per-step joint increment cap prevents sudden waypoint jumps from flinging food out of the spoon.
+        # Scale all joints uniformly by `max_dq / max(|dq|)` so `J @ dq` preserves the exact Cartesian direction
+        # and level spoon orientation instead of warping laterally under per-joint clamping.
         max_dq = getattr(self.cfg, "max_joint_delta_rad", None)
         if max_dq is not None and float(max_dq) > 0.0:
-            dq = torch.clamp(joint_pos_des - joint_pos, -float(max_dq), float(max_dq))
-            joint_pos_des = joint_pos + dq
+            dq_raw = joint_pos_des - joint_pos
+            max_abs = torch.amax(torch.abs(dq_raw), dim=-1, keepdim=True)
+            scale = torch.clamp(float(max_dq) / torch.clamp(max_abs, min=1.0e-8), max=1.0)
+            joint_pos_des = joint_pos + dq_raw * scale
 
         # set the joint position command
         self._asset.set_joint_position_target(joint_pos_des, self._joint_ids)
@@ -361,3 +377,6 @@ class CommandResidualIKActionCfg(DifferentialInverseKinematicsActionCfg):
 
     max_joint_delta_rad: float | None = None
     """Optional per-step joint position delta cap (radians) for smooth, spill-free transport."""
+
+    max_ee_pos_step_m: float | None = None
+    """Optional Cartesian lookahead cap (m) on desired EE position relative to current EE position."""

@@ -1,11 +1,14 @@
-"""Realman 60-degree side-mounted RM65 rigid-food feeding task configuration.
+"""1:1 Realman dual-arm platform 60-degree side-mounted RM65 rigid-food feeding task.
 
-Matches the real hardware T-column stand mounting extracted from `双臂机器人.STEP`:
-- Arm base tilted 60.0 deg outward/downward from vertical (`base_Z_w = (+0.866, 0, -0.500)`).
-- Tabletop at world Z = 0.0 m; arm base mounted 0.48 m above tabletop on the right face of the T-stand.
-- Real robot `ready_joint_positions_deg` used as initial posture.
-- Real robot link collisions enabled (`rm65_with_ladle_sidemount_collidable.usda`) against the wooden
-  dining table, T-column stand, and bowl.
+Built directly from the real hardware CAD assembly (`/home/ps/下载/realman_official/双臂机器人.STEP`):
+- 1:1 platform stand (`realman_platform_stand.usd`: circular floor base, steel column, 60-deg crossbeam)
+  and oak dining tabletop (`realman_platform_table.usd`, top surface at world Z = 0.0 m).
+- Right-arm RM65-6FB mounted flush to the right 60-deg crossbeam flange:
+  `pos = (+0.1378, 0.0, +0.5707) m`, `base_Z_w = (+0.8660, 0.0, -0.5000)`.
+- Exact CAD end-effector (`rm65_with_realman_spoon.usda`): flange adapter (`NAUO25`), camera bracket (`NAUO28`),
+  D455 camera (`NAUO27`), and real stainless-steel spoon (`NAUO26`) — zero reuse of legacy ladle assets.
+- Real robot link collisions (`base_link..Link6`), wooden table collision, and stand collision enabled;
+  independent rigid grains interact with the watertight kinematic cavity shell built from the real spoon.
 """
 
 from __future__ import annotations
@@ -23,83 +26,135 @@ from .joint_pos_env_cfg import REPO_ROOT, _env_float
 from .rigid_food_env_cfg import RM65WaypointRigidFoodIKResidualEnvCfg
 from .scoop_contact_eval_env_cfg import setup_spoon_particle_proxy_filter_bowl_collisions
 
-SIDEMOUNT_COLLIDABLE_LADLE_USD = "source/isaaclab_assets/data/robots/rm65/rm65_with_ladle_sidemount_collidable.usda"
+REALMAN_SPOON_ROBOT_USD = "source/isaaclab_assets/data/robots/rm65/rm65_with_realman_spoon.usda"
+REALMAN_PLATFORM_TABLE_USD = "source/isaaclab_assets/data/props/realman_platform/realman_platform_table.usd"
+REALMAN_PLATFORM_STAND_USD = "source/isaaclab_assets/data/props/realman_platform/realman_platform_stand.usd"
+REALMAN_SPOON_CAVITY_VOLUME_USD = (
+    "source/isaaclab_assets/data/props/realman_platform/realman_spoon_cavity_volume.usd"
+)
+REALMAN_SPOON_CAVITY_SDF_NPZ = (
+    "source/isaaclab_assets/data/props/realman_platform/realman_spoon_cavity_sdf_r64.npz"
+)
 SIDEMOUNT_SCENE_CFG = (
     "source/isaaclab_tasks/isaaclab_tasks/manager_based/manipulation/feed/config/rm65/scene_cfg_sidemount_realman.json"
 )
 
-# Exact 60.0 deg right-arm side-mount transform from 双臂机器人.STEP (RotY(120 deg) @ RotZ(120 deg)):
-# base_Z_w = (+0.8660, 0.0, -0.5000), verified against real robot ready_joint_positions_deg.
-SIDEMOUNT_BASE_POS_M = (0.0, 0.0, 0.48)
-SIDEMOUNT_BASE_ROT_WXYZ = (0.25, 0.75, 0.4330127, 0.4330127)
+# Exact right-arm 60.0-deg flange pose from 双臂机器人.STEP in tabletop world frame (+Y forward, +Z up):
+# Origin (0,0,0) lies directly under the T-column center on the top surface of the oak wooden tabletop.
+SIDEMOUNT_BASE_POS_M = (0.1378, 0.0, 0.5707)
+SIDEMOUNT_BASE_ROT_WXYZ = (-0.25, 0.75, -0.4330127, 0.4330127)
 
-# High-wrist, singularity-free ready pose for the 60-deg side-mounted RM65 with real hardware +Z flange
-# spoon mounting (Link6 -> spoon_tip = (0, 0, +0.160 m), Rx(180 deg)):
-# Keeps Link6 >= 18 cm and Link5 >= 35 cm above the wooden tabletop even at full scoop depth (z=0.025 m),
-# with >= 23 deg margin on all 6 joints across bowl (0.40, -0.24, 0.0) and mouth (0.40, -0.43, 0.22).
+# Exact Link6 -> spoon_tip transform (origin at real stainless-steel spoon bowl center; +X forward, +Z concave UP).
+REALMAN_SPOON_TIP_OFFSET_POS = (0.0, 0.0, 0.1485)
+REALMAN_SPOON_TIP_OFFSET_QUAT_WXYZ = (0.5, -0.5, -0.5, -0.5)
+
+# Real-hardware shoulder/elbow posture branch (matches realman_official/configs/rm65_scoop_preflight.json:
+# j1≈+131°, j2<0, j3≈-106°, j4<0, j5≈+88°), hovering cleanly above the bowl at (0.18, 0.36, 0.0) with
+# >= 11 cm steel-column clearance and full tabletop clearance across ready -> insert -> sweep -> lift -> mouth.
 REALMAN_READY_JOINT_DEG = (
-    -92.7,
-    106.2,
-    -89.0,
-    137.1,
-    83.7,
-    115.3,
+    130.6,
+    -51.0,
+    -106.3,
+    -64.4,
+    88.2,
+    171.5,
 )
 
 
 @configclass
 class RM65SideMountRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodIKResidualEnvCfg):
-    """60-deg side-mounted RM65 rigid-food feeding task with T-stand, table, and real link collisions."""
+    """1:1 Realman dual-arm platform side-mounted RM65 rigid-food feeding task."""
 
     def __post_init__(self):
-        usd_abs = str((REPO_ROOT / SIDEMOUNT_COLLIDABLE_LADLE_USD).resolve())
+        usd_abs = str((REPO_ROOT / REALMAN_SPOON_ROBOT_USD).resolve())
         scene_abs = str((REPO_ROOT / SIDEMOUNT_SCENE_CFG).resolve())
+        cavity_vol_abs = str((REPO_ROOT / REALMAN_SPOON_CAVITY_VOLUME_USD).resolve())
+        cavity_sdf_abs = str((REPO_ROOT / REALMAN_SPOON_CAVITY_SDF_NPZ).resolve())
 
-        # Override defaults for the side-mounted realman geometry before calling parent __post_init__.
         sidemount_defaults = {
             "RM65_ROBOT_USD": usd_abs,
             "RM65_SCENE_CFG": scene_abs,
-            # Safe offset reset around real robot ready pose so arms never spawn intersecting the T-stand.
+            # Real stainless-steel spoon cavity shell & SDF (zero offset: authored directly in spoon_tip frame).
+            "RM65_SPOON_PARTICLE_PROXY_MESH_SOURCE_PRIM": (
+                "{ENV_REGEX_NS}/Robot/spoon_tip/realman_spoon_visual/geometry/mesh"
+            ),
+            "RM65_SPOON_PARTICLE_PROXY_CAVITY_VOLUME_USD": cavity_vol_abs,
+            "RM65_FOOD_CAVITY_SDF_PATH": cavity_sdf_abs,
+            "RM65_FOOD_CAVITY_SDF_OFFSET_X_M": "0.0",
+            "RM65_FOOD_CAVITY_SDF_OFFSET_Y_M": "0.0",
+            "RM65_FOOD_CAVITY_SDF_OFFSET_Z_M": "0.0",
+            "RM65_FOOD_CAVITY_SDF_MARGIN_M": "0.0025",
+            # Safe offset reset around real-hardware ready posture.
             "RM65_RESET_JOINTS_MODE": "offset",
-            "RM65_RESET_JOINTS_RANGE_RAD": "0.05",
-            # Bowl-relative scoop trajectory in tabletop frame (bowl at (0.40, -0.24, 0.0), rim at z=0.085).
-            # Offset (-0.025, -0.033) compensates the +4.4cm ladle cavity offset at yaw=+60 deg so the cup
-            # sweeps dead-center through the grain pile; pitch=+14 deg keeps grains securely cradled on lift/transit.
-            "RM65_WP_BOTTOM_X": "-0.025",
-            "RM65_WP_BOTTOM_Y": "-0.033",
+            "RM65_RESET_JOINTS_RANGE_RAD": "0.04",
+            # Bowl-relative scoop trajectory in tabletop frame (bowl at (0.18, 0.36, 0.0), rotated +90 deg so
+            # scoop_dir = +Y straight forward along the real spoon axis toward the seated user!).
+            "RM65_WP_BOTTOM_X": "0.000",
+            "RM65_WP_BOTTOM_Y": "0.000",
             "RM65_WP_BOTTOM_Z": "0.055",
             "RM65_SCOOP_SEM_ENTRY_HEIGHT_M": "0.08",
-            "RM65_SCOOP_SEM_TARGET_Z_M": "0.024",
-            "RM65_SCOOP_SEM_SWEEP_LEN_M": "0.045",
-            "RM65_SCOOP_SEM_ENTRY_BACK_M": "0.022",
-            "RM65_SCOOP_SEM_LIFT_HEIGHT_M": "0.14",
-            # World-frame upright carry orientation aligned with side-mounted +Z flange ready pose.
+            "RM65_SCOOP_SEM_TARGET_Z_M": "0.022",
+            "RM65_SCOOP_SEM_SWEEP_LEN_M": "0.048",
+            "RM65_SCOOP_SEM_ENTRY_BACK_M": "0.024",
+            "RM65_SCOOP_SEM_EXIT_BACK_M": "0.0",
+            "RM65_SCOOP_SEM_LIFT_HEIGHT_M": "0.16",
+            # Tighten phase-end distance to 1.0 cm, disable the instant +7.1 cm lift-goal teleport
+            # above the bowl rim, and use a smooth 3.5% lookahead so the shallow real stainless-steel
+            # spoon lifts vertically out of the food pile with zero lateral whip!
+            "RM65_SCOOP_PHASE_END_DIST_M": "0.010",
+            "RM65_SCOOP_PATH_LEAD": "0.035",
+            "RM65_SCOOP_FORCE_LIFT_GOAL_ABOVE_RIM_GATE": "0",
+            # World-frame carry orientation: spoon pointing +Y toward user (+90 deg yaw), tipped slightly back
+            # (-4 deg) during lift & mouth transit. Gentle additive tilts prevent IK joint clamping / whip:
+            #   entry/insert = +8 deg, sweep = +5 deg, lift/carry = -4 deg (only 9 deg total curl-up!).
             "RM65_TUNE_TOOL_YAW_DEG": "0.0",
-            "RM65_TOOL_FRAME_YAW_DEG": "60.0",
-            "RM65_TOOL_FRAME_PITCH_DEG": "12.0",
+            "RM65_TOOL_FRAME_YAW_DEG": "90.0",
+            "RM65_TOOL_FRAME_PITCH_DEG": "-5.0",
             "RM65_TOOL_FRAME_ROLL_DEG": "0.0",
-            "RM65_SCOOP_TILT_ENTRY_DEG": "0.0",
-            "RM65_SCOOP_TILT_INSERT_DEG": "5.0",
-            "RM65_SCOOP_TILT_SWEEP_DEG": "5.0",
+            "RM65_SCOOP_TILT_ENTRY_DEG": "13.0",
+            "RM65_SCOOP_TILT_INSERT_DEG": "13.0",
+            "RM65_SCOOP_TILT_SWEEP_DEG": "10.0",
             "RM65_SCOOP_TILT_LIFT_DEG": "0.0",
-            "RM65_IK_MAX_JOINT_DELTA_RAD": "0.06",
-            # Gentle residual action scale so initial Gaussian exploration does not shake grains out of the ladle.
-            "RM65_IK_RES_POS_SCALE_M": "0.025",
-            "RM65_IK_RES_ROT_SCALE_RAD": "0.15",
-            # Strong food delivery rewards so early mouth delivery with a full ladle strictly dominates empty hovering.
+            # 240 rice/bean-sized rigid grains (r=4.2mm, diam 8.4mm < 9.0mm real stainless-steel spoon depth)
+            # forming a realistic 3.5 cm food bed inside the 8.5 cm bowl.
+            "RM65_RIGID_FOOD_COUNT": "240",
+            "RM65_RIGID_FOOD_RADIUS_M": "0.0042",
+            "RM65_RIGID_FOOD_FILL_RADIUS_M": "0.036",
+            "RM65_RIGID_FOOD_FILL_Z_MIN": "0.015",
+            "RM65_RIGID_FOOD_FILL_Z_MAX": "0.056",
+            "RM65_RIGID_FOOD_SPACING_XY_M": "0.0090",
+            "RM65_RIGID_FOOD_SPACING_Z_M": "0.0086",
+            # Gentle proportional per-step joint delta limit + 0.9 cm Cartesian lookahead cap ensures smooth,
+            # straight-line, low-jerk transit from bowl to mouth so 12-18 grains stay seated on wp1->wp2!
+            "RM65_IK_MAX_JOINT_DELTA_RAD": "0.065",
+            "RM65_IK_MAX_EE_POS_STEP_M": "0.009",
+            # Real 9mm-deep stainless-steel spoon holds ~12-18 grains (5.0%-7.5% of 240); require >= 4.0% (10+ grains).
+            "RM65_RIGID_FOOD_SUCCESS_RATIO": "0.04",
+            # Fine-grained residual action scale so exploration refines the real 9mm-deep stainless-steel
+            # spoon trajectory without 30 Hz exploration jitter shaking grains out of the shallow bowl.
+            "RM65_IK_RES_POS_SCALE_M": "0.012",
+            "RM65_IK_RES_ROT_SCALE_RAD": "0.08",
+            # Strong food delivery rewards so full-spoon delivery strictly dominates empty hovering.
             "RM65_RIGID_FOOD_CAPTURE_WEIGHT": "120.0",
             "RM65_RIGID_FOOD_CARRY_WEIGHT": "80.0",
             "RM65_RIGID_FOOD_TRANSPORT_WEIGHT": "160.0",
             "RM65_RIGID_FOOD_LOSS_WEIGHT": "-10.0",
             "RM65_RIGID_FOOD_SUCCESS_BONUS_WEIGHT": "4500.0",
         }
-        # Only set defaults not already overridden by caller env vars.
         for key, val in sidemount_defaults.items():
             os.environ.setdefault(key, val)
 
         super().__post_init__()
 
-        # Mount RM65 on the right 60-deg angled face of the T-column stand above the wooden tabletop.
+        # Ensure cavity_volume_usd_path is explicitly wired into the prestartup proxy event params.
+        if (
+            hasattr(self, "events")
+            and hasattr(self.events, "spoon_particle_proxy_colliders")
+            and self.events.spoon_particle_proxy_colliders is not None
+        ):
+            self.events.spoon_particle_proxy_colliders.params["cavity_volume_usd_path"] = cavity_vol_abs
+
+        # Mount RM65 flush onto the right 60-deg flange of the 1:1 dual-arm platform crossbeam.
         self.scene.robot.init_state.pos = (
             _env_float("RM65_SIDEMOUNT_BASE_X_M", SIDEMOUNT_BASE_POS_M[0]),
             _env_float("RM65_SIDEMOUNT_BASE_Y_M", SIDEMOUNT_BASE_POS_M[1]),
@@ -110,70 +165,72 @@ class RM65SideMountRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodIKResidualEnvC
             f"joint{i + 1}": math.radians(deg) for i, deg in enumerate(REALMAN_READY_JOINT_DEG)
         }
 
-        # Match the real-hardware +Z flange spoon offset authored in rm65_with_ladle_sidemount_collidable.usda.
+        # Match the exact real-hardware Link6 -> spoon_tip transform authored in rm65_with_realman_spoon.usda.
         if hasattr(self, "actions") and hasattr(self.actions, "arm_action"):
             if getattr(self.actions.arm_action, "body_name", "") == "Link6":
                 self.actions.arm_action.body_offset = DifferentialInverseKinematicsActionCfg.OffsetCfg(
-                    pos=(0.0, 0.0, 0.160),
-                    rot=(0.0, 1.0, 0.0, 0.0),
+                    pos=REALMAN_SPOON_TIP_OFFSET_POS,
+                    rot=REALMAN_SPOON_TIP_OFFSET_QUAT_WXYZ,
                 )
         if hasattr(self, "commands") and hasattr(self.commands, "ee_pose"):
-            self.commands.ee_pose.ik_body_offset_pos = (0.0, 0.0, 0.160)
-            self.commands.ee_pose.ik_body_offset_quat_wxyz = (0.0, 1.0, 0.0, 0.0)
+            self.commands.ee_pose.ik_body_offset_pos = REALMAN_SPOON_TIP_OFFSET_POS
+            self.commands.ee_pose.ik_body_offset_quat_wxyz = REALMAN_SPOON_TIP_OFFSET_QUAT_WXYZ
 
-        # Replace the default SeattleLabTable with our wooden dining tabletop (top surface at world Z = 0.0 m)
-        # with real collision enabled.
+        # Place ground plane directly under the circular floor base of the realman platform (z = -0.66 m).
+        if hasattr(self.scene, "ground") and self.scene.ground is not None:
+            self.scene.ground.init_state.pos = (0.0, 0.0, -0.66)
+
+        # 1:1 CAD oak wooden dining tabletop from 双臂机器人.STEP (top surface at z = 0.0 m).
+        table_usd_abs = str((REPO_ROOT / REALMAN_PLATFORM_TABLE_USD).resolve())
         self.scene.table = AssetBaseCfg(
             prim_path="{ENV_REGEX_NS}/Table",
+            spawn=sim_utils.UsdFileCfg(usd_path=table_usd_abs),
+            init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.0, 0.0), rot=(1.0, 0.0, 0.0, 0.0)),
+        )
+        # Exact invisible PhysX tabletop collider aligned 1:1 to realman_platform_table.usd (top at z = 0.0 m).
+        self.scene.table_collider = AssetBaseCfg(
+            prim_path="{ENV_REGEX_NS}/TableCollider",
             spawn=sim_utils.CuboidCfg(
-                size=(1.10, 0.80, 0.04),
+                size=(1.027, 0.584, 0.030),
+                visible=False,
                 collision_props=sim_utils.CollisionPropertiesCfg(collision_enabled=True),
                 rigid_props=sim_utils.RigidBodyPropertiesCfg(disable_gravity=True, kinematic_enabled=True),
-                visual_material=sim_utils.PreviewSurfaceCfg(
-                    diffuse_color=(0.76, 0.60, 0.42),
-                    roughness=0.65,
-                    metallic=0.0,
-                ),
             ),
-            init_state=AssetBaseCfg.InitialStateCfg(pos=(0.15, -0.36, -0.02), rot=(1.0, 0.0, 0.0, 0.0)),
+            init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.343, -0.015), rot=(1.0, 0.0, 0.0, 0.0)),
         )
 
-        # T-column vertical steel stand behind the tabletop edge (matches realman_official hardware).
-        # Positioned with clean clearance behind the 60-deg robot base at (0.0, 0.0, 0.48).
-        self.scene.stand_column = AssetBaseCfg(
-            prim_path="{ENV_REGEX_NS}/StandColumn",
+        # 1:1 CAD dual-arm floor stand + vertical steel column + 60-deg horizontal crossbeam from 双臂机器人.STEP.
+        stand_usd_abs = str((REPO_ROOT / REALMAN_PLATFORM_STAND_USD).resolve())
+        self.scene.platform_stand = AssetBaseCfg(
+            prim_path="{ENV_REGEX_NS}/PlatformStand",
+            spawn=sim_utils.UsdFileCfg(usd_path=stand_usd_abs),
+            init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.0, 0.0), rot=(1.0, 0.0, 0.0, 0.0)),
+        )
+
+        # Fast invisible PhysX collision primitives tightly aligned to the real CAD vertical column & crossbeam
+        # (avoids heavy 112k-triangle mesh collision overhead while faithfully preventing arm-stand penetration).
+        self.scene.stand_column_collider = AssetBaseCfg(
+            prim_path="{ENV_REGEX_NS}/StandColumnCollider",
             spawn=sim_utils.CuboidCfg(
-                size=(0.10, 0.10, 0.72),
+                size=(0.14, 0.08, 1.20),
+                visible=False,
                 collision_props=sim_utils.CollisionPropertiesCfg(collision_enabled=True),
                 rigid_props=sim_utils.RigidBodyPropertiesCfg(disable_gravity=True, kinematic_enabled=True),
-                visual_material=sim_utils.PreviewSurfaceCfg(
-                    diffuse_color=(0.35, 0.37, 0.40),
-                    roughness=0.45,
-                    metallic=0.6,
-                ),
             ),
-            init_state=AssetBaseCfg.InitialStateCfg(pos=(-0.22, 0.0, 0.24), rot=(1.0, 0.0, 0.0, 0.0)),
+            init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.0, -0.02), rot=(1.0, 0.0, 0.0, 0.0)),
         )
-
-        # Horizontal T-crossbeam supporting the 60-deg angled RM65 mount plate (x_max=-0.06 clears base_link).
-        self.scene.stand_crossbeam = AssetBaseCfg(
-            prim_path="{ENV_REGEX_NS}/StandCrossbeam",
+        self.scene.stand_crossbeam_collider = AssetBaseCfg(
+            prim_path="{ENV_REGEX_NS}/StandCrossbeamCollider",
             spawn=sim_utils.CuboidCfg(
-                size=(0.24, 0.10, 0.09),
+                size=(0.24, 0.08, 0.08),
+                visible=False,
                 collision_props=sim_utils.CollisionPropertiesCfg(collision_enabled=True),
                 rigid_props=sim_utils.RigidBodyPropertiesCfg(disable_gravity=True, kinematic_enabled=True),
-                visual_material=sim_utils.PreviewSurfaceCfg(
-                    diffuse_color=(0.35, 0.37, 0.40),
-                    roughness=0.45,
-                    metallic=0.6,
-                ),
             ),
-            init_state=AssetBaseCfg.InitialStateCfg(pos=(-0.18, 0.0, 0.56), rot=(1.0, 0.0, 0.0, 0.0)),
+            init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.0, 0.61), rot=(1.0, 0.0, 0.0, 0.0)),
         )
 
-        # Because real robot link collisions are enabled (base_link..Link6), filter the kinematic
-        # SpoonParticleProxy against Robot links so the proxy interacts only with rigid food grains
-        # and never imparts kinematic impulses onto Link6/Link5.
+        # Filter kinematic SpoonParticleProxy against Robot links so proxy interacts only with rigid food grains.
         if hasattr(self.events, "spoon_particle_proxy_filter_bowl_collisions"):
             self.events.spoon_particle_proxy_filter_robot_collisions = EventTerm(
                 func=setup_spoon_particle_proxy_filter_bowl_collisions,

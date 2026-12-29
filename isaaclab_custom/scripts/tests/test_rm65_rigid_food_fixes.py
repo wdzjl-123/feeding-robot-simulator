@@ -495,30 +495,46 @@ class TestRM65RigidFoodConfigAndRegistration(unittest.TestCase):
         with mock.patch.dict(os.environ, clean_env, clear=True):
             cfg = RM65SideMountRigidFoodIKResidualEnvCfg()
 
-        # Verify exact 60.0 deg right-arm side-mount transform: base_Z_w = (+sqrt(3)/2, 0, -0.5)
+        # Verify exact 60.0 deg right-arm flange pose from 双臂机器人.STEP: base_Z_w = (+sqrt(3)/2, 0, -0.5)
         w, x, y, z = cfg.scene.robot.init_state.rot
         base_z_w = (2.0 * (x * z + w * y), 2.0 * (y * z - w * x), 1.0 - 2.0 * (x * x + y * y))
         self.assertAlmostEqual(base_z_w[0], math.sqrt(3.0) / 2.0, places=4)
         self.assertAlmostEqual(base_z_w[1], 0.0, places=4)
         self.assertAlmostEqual(base_z_w[2], -0.5, places=4)
-        self.assertEqual(tuple(cfg.scene.robot.init_state.pos), (0.0, 0.0, 0.48))
+        self.assertEqual(tuple(cfg.scene.robot.init_state.pos), (0.1378, 0.0, 0.5707))
 
-        # Collidable side-mount USD with +Z real-hardware flange spoon offset
-        self.assertTrue(str(cfg.scene.robot.spawn.usd_path).endswith("rm65_with_ladle_sidemount_collidable.usda"))
+        # 1:1 Realman stainless-steel spoon robot overlay & cavity assets (ZERO legacy spoon_ladle reuse!)
+        robot_usd = str(cfg.scene.robot.spawn.usd_path)
+        self.assertTrue(robot_usd.endswith("rm65_with_realman_spoon.usda"))
+        self.assertNotIn("spoon_ladle", robot_usd)
+        self.assertIsInstance(cfg._food_spoon_box, dict)
+        self.assertEqual(cfg._food_spoon_box.get("mode"), "cavity_sdf")
+        self.assertTrue(str(cfg._food_spoon_box.get("sdf_path")).endswith("realman_spoon_cavity_sdf_r64.npz"))
+        self.assertNotIn("spoon_ladle", str(cfg._food_spoon_box.get("sdf_path")))
+        self.assertEqual(tuple(round(v, 5) for v in cfg._food_spoon_box.get("offset")), (0.0, 0.0, 0.0))
+        cavity_vol = str(cfg.events.spoon_particle_proxy_colliders.params.get("cavity_volume_usd_path", ""))
+        self.assertTrue(cavity_vol.endswith("realman_spoon_cavity_volume.usd"))
+        self.assertNotIn("spoon_ladle", cavity_vol)
+
+        # Exact CAD Link6 -> spoon_tip offset (real stainless-steel spoon bowl center)
         arm_act = cfg.actions.arm_action
         self.assertEqual(arm_act.body_name, "Link6")
-        self.assertEqual(tuple(arm_act.body_offset.pos), (0.0, 0.0, 0.160))
-        self.assertEqual(tuple(arm_act.body_offset.rot), (0.0, 1.0, 0.0, 0.0))
+        self.assertEqual(tuple(arm_act.body_offset.pos), (0.0, 0.0, 0.1485))
+        self.assertEqual(tuple(arm_act.body_offset.rot), (0.5, -0.5, -0.5, -0.5))
 
-        # Collidable wooden table, T-column stand, crossbeam, and proxy-vs-robot collision filter
-        self.assertTrue(bool(cfg.scene.table.spawn.collision_props.collision_enabled))
-        self.assertTrue(bool(cfg.scene.stand_column.spawn.collision_props.collision_enabled))
-        self.assertTrue(bool(cfg.scene.stand_crossbeam.spawn.collision_props.collision_enabled))
+        # 1:1 CAD oak tabletop + dual-arm floor stand + invisible PhysX colliders + robot collision filter
+        self.assertTrue(str(cfg.scene.table.spawn.usd_path).endswith("realman_platform_table.usd"))
+        self.assertTrue(str(cfg.scene.platform_stand.spawn.usd_path).endswith("realman_platform_stand.usd"))
+        self.assertTrue(bool(cfg.scene.table_collider.spawn.collision_props.collision_enabled))
+        self.assertTrue(bool(cfg.scene.stand_column_collider.spawn.collision_props.collision_enabled))
+        self.assertTrue(bool(cfg.scene.stand_crossbeam_collider.spawn.collision_props.collision_enabled))
         self.assertIsNotNone(getattr(cfg.events, "spoon_particle_proxy_filter_robot_collisions", None))
 
-        # World-frame upright orientation and smooth joint rate cap
+        # World-frame orientation, smooth proportional joint rate cap, and smooth Cartesian lookahead cap
         self.assertTrue(bool(cfg.commands.ee_pose.use_world_orientation))
         self.assertGreater(float(arm_act.max_joint_delta_rad), 0.0)
+        self.assertIsNotNone(arm_act.max_ee_pos_step_m)
+        self.assertGreater(float(arm_act.max_ee_pos_step_m), 0.0)
 
 
 if __name__ == "__main__":

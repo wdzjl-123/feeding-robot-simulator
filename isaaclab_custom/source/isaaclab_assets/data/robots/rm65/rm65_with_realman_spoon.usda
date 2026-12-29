@@ -1,0 +1,90 @@
+#usda 1.0
+(
+    defaultPrim = "rm65_matlab"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+# 1:1 Realman RM65-6FB end-effector overlay extracted directly from `双臂机器人.STEP`:
+# - Preserves REAL arm link collisions (`base_link..Link5 + Link6` wrist).
+# - Deactivates obsolete legacy `tool_assembly_from_step` (zero legacy spoon_ladle reuse).
+# - Bolts exact CAD `NAUO25` (flange adapter), `NAUO28` (camera bracket), and `NAUO27` (D455 camera)
+#   flush onto Link6 front flange (z = 0.0 m).
+# - Defines `spoon_tip` at the real stainless-steel spoon bowl center (`Link6 + (0, 0, 0.1485) m`,
+#   `rot_wxyz = (0.5, 0.5, 0.5, 0.5)` so `spoon_tip +X` = spoon forward, `+Z` = concave UP)
+#   and mounts the exact CAD `NAUO26` stainless-steel spoon (`realman_spoon.usd`) directly in `spoon_tip` frame.
+def Xform "rm65_matlab" (
+    prepend references = @rm65_with_spoon.usd@</rm65_matlab>
+)
+{
+    over "joints"
+    {
+        over "spoon_tip_fixed_joint"
+        {
+            point3f physics:localPos0 = (0.0, 0.0, 0.1485)
+            quatf physics:localRot0 = (0.5, -0.5, -0.5, -0.5)
+        }
+    }
+
+    over "Link6"
+    {
+        over "collisions" (
+            instanceable = false
+        )
+        {
+            over "tool_assembly_from_step" (
+                active = false
+            )
+            {
+            }
+        }
+
+        over "visuals" (
+            instanceable = false
+        )
+        {
+            over "tool_assembly_from_step" (
+                active = false
+            )
+            {
+            }
+        }
+
+        def Xform "realman_flange_adapter" (
+            prepend references = @../../props/realman_platform/realman_flange_adapter.usd@</FlangeAdapter>
+        )
+        {
+        }
+
+        def Xform "realman_camera_bracket" (
+            prepend references = @../../props/realman_platform/realman_camera_bracket.usd@</CameraBracket>
+        )
+        {
+        }
+
+        def Xform "realman_d455_camera" (
+            prepend references = @../../props/realman_platform/realman_d455_camera.usd@</D455Camera>
+        )
+        {
+        }
+    }
+
+    over "spoon_tip"
+    {
+        # Keep USD initial pose consistent with Link6 + (0, 0, 0.1485) and rot (0.5, -0.5, -0.5, -0.5).
+        quatd xformOp:orient = (0.5, -0.5, -0.5, -0.5)
+        double3 xformOp:translate = (0.0, 0.0, 1.0275)
+
+        def Xform "realman_spoon_visual" (
+            prepend references = @../../props/realman_platform/realman_spoon.usd@</Spoon>
+        )
+        {
+        }
+
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+    }
+}

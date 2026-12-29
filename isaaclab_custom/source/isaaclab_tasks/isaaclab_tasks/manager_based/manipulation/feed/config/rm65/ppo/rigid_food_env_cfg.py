@@ -564,6 +564,7 @@ class RM65WaypointRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodEnvCfg):
         rot_scale = _env_float("RM65_IK_RES_ROT_SCALE_RAD", 0.30)
         raw_clip = _env_float("RM65_IK_RES_RAW_ACTION_CLIP", 1.0)
         max_joint_delta = _env_float("RM65_IK_MAX_JOINT_DELTA_RAD", 0.06)
+        max_ee_pos_step = _env_float("RM65_IK_MAX_EE_POS_STEP_M", 0.0)
         # Keep full 6-DoF pose IK enabled by default so ladle tilt stays controlled and does not spill grains.
         z_hold_enable = _env_flag("RM65_IK_Z_HOLD_ENABLE", False)
         z_hold_wp_idx = int(_env_float("RM65_IK_Z_HOLD_WAYPOINT_IDX", 1))
@@ -641,6 +642,7 @@ class RM65WaypointRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodEnvCfg):
             joint_pos_clamp_phase_max=int(joint_clamp_phase_max),
             joint_pos_clamp_cmd_t_min=float(joint_clamp_cmd_t_min),
             max_joint_delta_rad=None if float(max_joint_delta) <= 0.0 else float(max_joint_delta),
+            max_ee_pos_step_m=None if float(max_ee_pos_step) <= 0.0 else float(max_ee_pos_step),
         )
         if bool(ik_target_spoon_tip):
             self.actions.arm_action = feed_mdp.CommandResidualIKActionCfg(
