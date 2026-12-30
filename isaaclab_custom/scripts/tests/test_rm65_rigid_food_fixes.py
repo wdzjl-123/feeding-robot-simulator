@@ -523,8 +523,11 @@ class TestRM65RigidFoodConfigAndRegistration(unittest.TestCase):
         self.assertEqual(tuple(arm_act.body_offset.pos), (0.0, 0.0, 0.1485))
         self.assertEqual(tuple(arm_act.body_offset.rot), (0.5, -0.5, -0.5, -0.5))
 
-        # 1:1 CAD oak tabletop + dual-arm floor stand + 4-compartment white ceramic tray + PhysX colliders
+        # 1:1 CAD oak tabletop + dual-arm floor stand + 4-cup white ceramic tray + elevated riser pad + PhysX colliders
         self.assertTrue(str(cfg.scene.bowl.spawn.usd_path).endswith("realman_ceramic_tray_4grid.usd"))
+        self.assertAlmostEqual(float(cfg.scene.bowl.init_state.pos[2]), 0.074, places=4)
+        self.assertTrue(str(cfg.scene.tray_riser_pad.spawn.usd_path).endswith("realman_tray_riser_pad.usd"))
+        self.assertAlmostEqual(float(cfg.scene.tray_riser_pad.init_state.pos[2]), 0.0, places=4)
         self.assertTrue(str(cfg.scene.table.spawn.usd_path).endswith("realman_platform_table.usd"))
         self.assertTrue(str(cfg.scene.platform_stand.spawn.usd_path).endswith("realman_platform_stand.usd"))
         self.assertTrue(bool(cfg.scene.table_collider.spawn.collision_props.collision_enabled))

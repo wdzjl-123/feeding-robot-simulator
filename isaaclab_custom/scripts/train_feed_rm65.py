@@ -206,10 +206,11 @@ def main() -> None:
     #
     # Use `setdefault` so ablations can override from the shell.
     os.environ.setdefault("RM65_FOOD_SPOON_COUNT_MODE", "cavity_sdf")
-    os.environ.setdefault(
-        "RM65_FOOD_CAVITY_SDF_PATH",
-        "source/isaaclab_assets/data/props/spoon_ladle/spoon_cavity_sdf_r128.npz",
-    )
+    if "SideMount" not in str(args.task):
+        os.environ.setdefault(
+            "RM65_FOOD_CAVITY_SDF_PATH",
+            "source/isaaclab_assets/data/props/spoon_ladle/spoon_cavity_sdf_r128.npz",
+        )
     if not os.getenv("RM65_FOOD_REWARD_NORM_COUNT", "").strip():
         particle_count_env = os.getenv("RM65_FOOD_PARTICLE_COUNT", "").strip()
         if particle_count_env:
