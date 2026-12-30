@@ -1,14 +1,16 @@
 """1:1 Realman dual-arm platform 60-degree side-mounted RM65 rigid-food feeding task.
 
-Built directly from the real hardware CAD assembly (`/home/ps/下载/realman_official/双臂机器人.STEP`):
+Built directly from the real hardware CAD assembly (`/home/ps/下载/realman_official/双臂机器人.STEP`) and photos:
 - 1:1 platform stand (`realman_platform_stand.usd`: circular floor base, steel column, 60-deg crossbeam)
   and oak dining tabletop (`realman_platform_table.usd`, top surface at world Z = 0.0 m).
-- Right-arm RM65-6FB mounted flush to the right 60-deg crossbeam flange:
-  `pos = (+0.1378, 0.0, +0.5707) m`, `base_Z_w = (+0.8660, 0.0, -0.5000)`.
+- RM65-6FB mounted flush to the opposite (-X, user's right-hand) 60-deg crossbeam flange matching 2.jpeg:
+  `pos = (-0.1378, 0.0, +0.5707) m`, `base_Z_w = (-0.8660, 0.0, -0.5000)`.
+- Glossy white 4-compartment curved ceramic tray (`realman_ceramic_tray_4grid.usd`, 3.4 cm low-profile rim)
+  resting flush on the oak tabletop with zero spoon-tray rim clipping.
 - Exact CAD end-effector (`rm65_with_realman_spoon.usda`): flange adapter (`NAUO25`), camera bracket (`NAUO28`),
   D455 camera (`NAUO27`), and real stainless-steel spoon (`NAUO26`) — zero reuse of legacy ladle assets.
-- Real robot link collisions (`base_link..Link6`), wooden table collision, and stand collision enabled;
-  independent rigid grains interact with the watertight kinematic cavity shell built from the real spoon.
+- Real robot link collisions (`base_link..Link6`), wooden table collision, ceramic tray collision, and stand
+  collision enabled; independent rigid grains interact with the watertight kinematic cavity shell.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from .scoop_contact_eval_env_cfg import setup_spoon_particle_proxy_filter_bowl_c
 REALMAN_SPOON_ROBOT_USD = "source/isaaclab_assets/data/robots/rm65/rm65_with_realman_spoon.usda"
 REALMAN_PLATFORM_TABLE_USD = "source/isaaclab_assets/data/props/realman_platform/realman_platform_table.usd"
 REALMAN_PLATFORM_STAND_USD = "source/isaaclab_assets/data/props/realman_platform/realman_platform_stand.usd"
+REALMAN_CERAMIC_TRAY_USD = "source/isaaclab_assets/data/props/realman_platform/realman_ceramic_tray_4grid.usd"
 REALMAN_SPOON_CAVITY_VOLUME_USD = (
     "source/isaaclab_assets/data/props/realman_platform/realman_spoon_cavity_volume.usd"
 )
@@ -39,25 +42,24 @@ SIDEMOUNT_SCENE_CFG = (
     "source/isaaclab_tasks/isaaclab_tasks/manager_based/manipulation/feed/config/rm65/scene_cfg_sidemount_realman.json"
 )
 
-# Exact right-arm 60.0-deg flange pose from 双臂机器人.STEP in tabletop world frame (+Y forward, +Z up):
+# Exact -X (user's right-hand) 60.0-deg flange pose from 双臂机器人.STEP matching real hardware photos (2.jpeg):
 # Origin (0,0,0) lies directly under the T-column center on the top surface of the oak wooden tabletop.
-SIDEMOUNT_BASE_POS_M = (0.1378, 0.0, 0.5707)
-SIDEMOUNT_BASE_ROT_WXYZ = (-0.25, 0.75, -0.4330127, 0.4330127)
+SIDEMOUNT_BASE_POS_M = (-0.1378, 0.0, 0.5707)
+SIDEMOUNT_BASE_ROT_WXYZ = (0.4330127, -0.4330127, -0.75, 0.25)
 
 # Exact Link6 -> spoon_tip transform (origin at real stainless-steel spoon bowl center; +X forward, +Z concave UP).
 REALMAN_SPOON_TIP_OFFSET_POS = (0.0, 0.0, 0.1485)
 REALMAN_SPOON_TIP_OFFSET_QUAT_WXYZ = (0.5, -0.5, -0.5, -0.5)
 
-# Real-hardware shoulder/elbow posture branch (matches realman_official/configs/rm65_scoop_preflight.json:
-# j1≈+131°, j2<0, j3≈-106°, j4<0, j5≈+88°), hovering cleanly above the bowl at (0.18, 0.36, 0.0) with
-# >= 11 cm steel-column clearance and full tabletop clearance across ready -> insert -> sweep -> lift -> mouth.
+# Collision-free ready posture on the -X 60-deg flange hovering cleanly above Compartment #2 (-0.18, 0.36, 0.0)
+# of the 4-compartment white ceramic tray with >= 11 cm steel-column clearance and full tabletop clearance.
 REALMAN_READY_JOINT_DEG = (
-    130.6,
-    -51.0,
-    -106.3,
-    -64.4,
+    -70.6,
+    51.1,
+    106.3,
+    -115.6,
     88.2,
-    171.5,
+    8.5,
 )
 
 
@@ -87,43 +89,45 @@ class RM65SideMountRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodIKResidualEnvC
             # Safe offset reset around real-hardware ready posture.
             "RM65_RESET_JOINTS_MODE": "offset",
             "RM65_RESET_JOINTS_RANGE_RAD": "0.04",
-            # Bowl-relative scoop trajectory in tabletop frame (bowl at (0.18, 0.36, 0.0), rotated +90 deg so
-            # scoop_dir = +Y straight forward along the real spoon axis toward the seated user!).
+            # Tray Compartment #2 scoop trajectory in tabletop frame (Compartment #2 centered at (-0.18, 0.36, 0.0),
+            # 3.4 cm glossy white ceramic rim, 10.0 cm clear radial well, rotated +90 deg so scoop_dir = +Y).
+            # Entry/insert (+22 deg) and sweep (+18 deg) at z = 2.4 cm keep the spoon handle & aluminum flange
+            # strictly ABOVE the 3.4 cm rear ceramic rim (+2..+5 mm) and front spoon tip clear of the front wall!
+            "RM65_BOWL_RIM_HEIGHT_M": "0.034",
             "RM65_WP_BOTTOM_X": "0.000",
             "RM65_WP_BOTTOM_Y": "0.000",
             "RM65_WP_BOTTOM_Z": "0.055",
             "RM65_SCOOP_SEM_ENTRY_HEIGHT_M": "0.08",
-            "RM65_SCOOP_SEM_TARGET_Z_M": "0.022",
-            "RM65_SCOOP_SEM_SWEEP_LEN_M": "0.048",
-            "RM65_SCOOP_SEM_ENTRY_BACK_M": "0.024",
+            "RM65_SCOOP_SEM_TARGET_Z_M": "0.023",
+            "RM65_SCOOP_SEM_SWEEP_LEN_M": "0.030",
+            "RM65_SCOOP_SEM_ENTRY_BACK_M": "0.014",
             "RM65_SCOOP_SEM_EXIT_BACK_M": "0.0",
-            "RM65_SCOOP_SEM_LIFT_HEIGHT_M": "0.16",
-            # Tighten phase-end distance to 1.0 cm, disable the instant +7.1 cm lift-goal teleport
-            # above the bowl rim, and use a smooth 3.5% lookahead so the shallow real stainless-steel
-            # spoon lifts vertically out of the food pile with zero lateral whip!
+            "RM65_SCOOP_SEM_LIFT_HEIGHT_M": "0.15",
+            # Tighten phase-end distance to 1.0 cm, disable instant lift-goal teleport above rim, and use
+            # smooth 3.5% lookahead so the shallow real spoon lifts vertically with zero lateral whip!
             "RM65_SCOOP_PHASE_END_DIST_M": "0.010",
             "RM65_SCOOP_PATH_LEAD": "0.035",
             "RM65_SCOOP_FORCE_LIFT_GOAL_ABOVE_RIM_GATE": "0",
             # World-frame carry orientation: spoon pointing +Y toward user (+90 deg yaw), tipped slightly back
-            # (-4 deg) during lift & mouth transit. Gentle additive tilts prevent IK joint clamping / whip:
-            #   entry/insert = +8 deg, sweep = +5 deg, lift/carry = -4 deg (only 9 deg total curl-up!).
+            # (-5 deg) during lift & mouth transit. Entry/insert = +22 deg, sweep = +17 deg (clears 3.4 cm rear
+            # ceramic rim with zero handle clipping!), lift/carry = -5 deg.
             "RM65_TUNE_TOOL_YAW_DEG": "0.0",
             "RM65_TOOL_FRAME_YAW_DEG": "90.0",
             "RM65_TOOL_FRAME_PITCH_DEG": "-5.0",
             "RM65_TOOL_FRAME_ROLL_DEG": "0.0",
-            "RM65_SCOOP_TILT_ENTRY_DEG": "13.0",
-            "RM65_SCOOP_TILT_INSERT_DEG": "13.0",
-            "RM65_SCOOP_TILT_SWEEP_DEG": "10.0",
+            "RM65_SCOOP_TILT_ENTRY_DEG": "27.0",
+            "RM65_SCOOP_TILT_INSERT_DEG": "27.0",
+            "RM65_SCOOP_TILT_SWEEP_DEG": "22.0",
             "RM65_SCOOP_TILT_LIFT_DEG": "0.0",
-            # 240 rice/bean-sized rigid grains (r=4.2mm, diam 8.4mm < 9.0mm real stainless-steel spoon depth)
-            # forming a realistic 3.5 cm food bed inside the 8.5 cm bowl.
-            "RM65_RIGID_FOOD_COUNT": "240",
+            # 160 rice/bean-sized rigid grains (r=4.2mm, diam 8.4mm < 9.0mm real stainless-steel spoon depth)
+            # spawned neatly inside Compartment #2 (fill_radius=2.8cm, z<=3.4cm) so zero grains bounce over the divider.
+            "RM65_RIGID_FOOD_COUNT": "160",
             "RM65_RIGID_FOOD_RADIUS_M": "0.0042",
-            "RM65_RIGID_FOOD_FILL_RADIUS_M": "0.036",
-            "RM65_RIGID_FOOD_FILL_Z_MIN": "0.015",
-            "RM65_RIGID_FOOD_FILL_Z_MAX": "0.056",
-            "RM65_RIGID_FOOD_SPACING_XY_M": "0.0090",
-            "RM65_RIGID_FOOD_SPACING_Z_M": "0.0086",
+            "RM65_RIGID_FOOD_FILL_RADIUS_M": "0.028",
+            "RM65_RIGID_FOOD_FILL_Z_MIN": "0.010",
+            "RM65_RIGID_FOOD_FILL_Z_MAX": "0.036",
+            "RM65_RIGID_FOOD_SPACING_XY_M": "0.0088",
+            "RM65_RIGID_FOOD_SPACING_Z_M": "0.0084",
             # Gentle proportional per-step joint delta limit + 0.9 cm Cartesian lookahead cap ensures smooth,
             # straight-line, low-jerk transit from bowl to mouth so 12-18 grains stay seated on wp1->wp2!
             "RM65_IK_MAX_JOINT_DELTA_RAD": "0.065",
@@ -175,6 +179,11 @@ class RM65SideMountRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodIKResidualEnvC
         if hasattr(self, "commands") and hasattr(self.commands, "ee_pose"):
             self.commands.ee_pose.ik_body_offset_pos = REALMAN_SPOON_TIP_OFFSET_POS
             self.commands.ee_pose.ik_body_offset_quat_wxyz = REALMAN_SPOON_TIP_OFFSET_QUAT_WXYZ
+
+        # Replace legacy round bowl with our 1:1 glossy white 4-compartment curved ceramic tray!
+        tray_usd_abs = str((REPO_ROOT / REALMAN_CERAMIC_TRAY_USD).resolve())
+        if hasattr(self.scene, "bowl") and self.scene.bowl is not None:
+            self.scene.bowl.spawn = sim_utils.UsdFileCfg(usd_path=tray_usd_abs)
 
         # Place ground plane directly under the circular floor base of the realman platform (z = -0.66 m).
         if hasattr(self.scene, "ground") and self.scene.ground is not None:

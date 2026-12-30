@@ -495,13 +495,14 @@ class TestRM65RigidFoodConfigAndRegistration(unittest.TestCase):
         with mock.patch.dict(os.environ, clean_env, clear=True):
             cfg = RM65SideMountRigidFoodIKResidualEnvCfg()
 
-        # Verify exact 60.0 deg right-arm flange pose from 双臂机器人.STEP: base_Z_w = (+sqrt(3)/2, 0, -0.5)
+        # Verify exact opposite (-X, user's right-hand) 60.0 deg flange pose matching 2.jpeg:
+        # base_Z_w = (-sqrt(3)/2, 0, -0.5)
         w, x, y, z = cfg.scene.robot.init_state.rot
         base_z_w = (2.0 * (x * z + w * y), 2.0 * (y * z - w * x), 1.0 - 2.0 * (x * x + y * y))
-        self.assertAlmostEqual(base_z_w[0], math.sqrt(3.0) / 2.0, places=4)
+        self.assertAlmostEqual(base_z_w[0], -math.sqrt(3.0) / 2.0, places=4)
         self.assertAlmostEqual(base_z_w[1], 0.0, places=4)
         self.assertAlmostEqual(base_z_w[2], -0.5, places=4)
-        self.assertEqual(tuple(cfg.scene.robot.init_state.pos), (0.1378, 0.0, 0.5707))
+        self.assertEqual(tuple(cfg.scene.robot.init_state.pos), (-0.1378, 0.0, 0.5707))
 
         # 1:1 Realman stainless-steel spoon robot overlay & cavity assets (ZERO legacy spoon_ladle reuse!)
         robot_usd = str(cfg.scene.robot.spawn.usd_path)
@@ -522,7 +523,8 @@ class TestRM65RigidFoodConfigAndRegistration(unittest.TestCase):
         self.assertEqual(tuple(arm_act.body_offset.pos), (0.0, 0.0, 0.1485))
         self.assertEqual(tuple(arm_act.body_offset.rot), (0.5, -0.5, -0.5, -0.5))
 
-        # 1:1 CAD oak tabletop + dual-arm floor stand + invisible PhysX colliders + robot collision filter
+        # 1:1 CAD oak tabletop + dual-arm floor stand + 4-compartment white ceramic tray + PhysX colliders
+        self.assertTrue(str(cfg.scene.bowl.spawn.usd_path).endswith("realman_ceramic_tray_4grid.usd"))
         self.assertTrue(str(cfg.scene.table.spawn.usd_path).endswith("realman_platform_table.usd"))
         self.assertTrue(str(cfg.scene.platform_stand.spawn.usd_path).endswith("realman_platform_stand.usd"))
         self.assertTrue(bool(cfg.scene.table_collider.spawn.collision_props.collision_enabled))

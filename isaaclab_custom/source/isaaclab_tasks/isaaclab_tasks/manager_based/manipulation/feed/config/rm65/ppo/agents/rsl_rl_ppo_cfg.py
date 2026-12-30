@@ -70,7 +70,7 @@ class RM65RigidFoodPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     run_name = ""
     policy = RslRlPpoActorCriticCfg(
         init_noise_std=_env_float("RM65_PPO_INIT_NOISE_STD", 0.35),
-        noise_std_type="log",
+        noise_std_type=os.getenv("RM65_PPO_NOISE_STD_TYPE", "log").strip() or "log",
         actor_obs_normalization=True,
         critic_obs_normalization=True,
         actor_hidden_dims=[256, 256],
