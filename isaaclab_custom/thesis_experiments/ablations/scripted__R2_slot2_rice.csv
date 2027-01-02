@@ -1,0 +1,6 @@
+episode,method,regime,slot,food,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,mean_ee_jerk_mps3,episode_steps
+0,scripted,R2_slot2_rice,2,white_rice,1,0.09286,0.05,0.53846,4.46,35.495,127
+1,scripted,R2_slot2_rice,2,white_rice,1,0.08571,0.05714,0.66667,3.76,33.839,125
+2,scripted,R2_slot2_rice,2,white_rice,1,0.10714,0.05,0.46667,3.57,31.854,139
+3,scripted,R2_slot2_rice,2,white_rice,1,0.13571,0.05714,0.42105,3.4,29.583,128
+4,scripted,R2_slot2_rice,2,white_rice,1,0.1,0.06429,0.64286,3.52,31.648,138

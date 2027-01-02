@@ -1,0 +1,6 @@
+episode,method,regime,slot,food,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,mean_ee_jerk_mps3,episode_steps
+0,residual_ppo,R2_slot1_black,1,black_beans,0,0.09286,0.03571,0.38462,2.82,17.868,360
+1,residual_ppo,R2_slot1_black,1,black_beans,1,0.1,0.05,0.5,3.78,17.622,247
+2,residual_ppo,R2_slot1_black,1,black_beans,1,0.09286,0.05,0.53846,3.44,18.218,248
+3,residual_ppo,R2_slot1_black,1,black_beans,1,0.10714,0.04286,0.4,2.75,14.675,273
+4,residual_ppo,R2_slot1_black,1,black_beans,1,0.07857,0.03571,0.45455,3.09,18.224,268

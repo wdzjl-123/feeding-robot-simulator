@@ -1,0 +1,4 @@
+slot,food_en,food_zh,scoop_mode,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,steps,output_dir,episode,tag
+0,red_beans,红豆,scripted,1,0.09286,0.05,0.53846,1.16,348,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot0_red__scripted/ep_00,0,slot0_red
+0,red_beans,红豆,scripted,1,0.07857,0.04286,0.54545,1.16,329,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot0_red__scripted/ep_01,1,slot0_red
+0,red_beans,红豆,scripted,1,0.08571,0.05,0.58333,1.09,329,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot0_red__scripted/ep_02,2,slot0_red

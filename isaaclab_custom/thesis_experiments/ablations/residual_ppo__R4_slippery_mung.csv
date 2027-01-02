@@ -1,0 +1,11 @@
+episode,method,regime,slot,food,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,mean_ee_jerk_mps3,episode_steps
+0,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.1,0.07143,0.71429,-1.06,27.798,192
+1,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.12143,0.09286,0.76471,0.45,23.326,211
+2,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.10714,0.07857,0.73333,4.2,20.557,233
+3,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.10714,0.08571,0.8,3.9,21.974,197
+4,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.1,0.07143,0.71429,4.22,24.184,211
+5,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.10714,0.09286,0.86667,3.12,21.122,212
+6,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.11429,0.07857,0.6875,4.09,22.454,194
+7,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.12143,0.09286,0.76471,3.97,19.196,212
+8,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.07857,0.07857,1.0,4.22,22.119,210
+9,residual_ppo,R4_slippery_mung,3,mung_beans,1,0.12857,0.09286,0.72222,3.52,24.211,211

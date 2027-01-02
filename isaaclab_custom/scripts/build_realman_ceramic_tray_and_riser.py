@@ -38,23 +38,24 @@ OUT_DIR = Path(
 TRAY_USD_PATH = OUT_DIR / "realman_ceramic_tray_4grid.usd"
 RISER_USD_PATH = OUT_DIR / "realman_tray_riser_pad.usd"
 
-# --- Exact 1:1 measured parameters (meters) ---
+# --- Exact 1:1 lab-measured parameters (meters, aligned to rm65_rua/perception.py) ---
+# Real lab measurement: deck_z_m = 0.0799 m, rim_z_m = 0.1253 m -> ceramic tray height = 0.0454 m.
 R_ARC = 0.200
 CUP_ANGLES_DEG = [-36.0, -12.0, +12.0, +36.0]
-ACTIVE_CUP_IDX = 2  # Cup 3 (+12 deg, White Rice)
+ACTIVE_CUP_IDX = 2  # Slot 2 (+12 deg, White Rice)
 
 FLANGE_HALF_W = 0.0555  # 111 mm radial width of continuous curved top flange
 FLANGE_END_DEG = 36.5  # semicircular end-caps centered at +-36.5 deg -> ~326 mm tip-to-tip
-H_RIM = 0.0480  # 48.0 mm total ceramic height
-T_FLANGE = 0.0040  # 4.0 mm flat top flange thickness (underside at z = 44.0 mm)
+H_RIM = 0.0454  # 45.4 mm exact ceramic tray height (deck 7.99 cm + 4.54 cm = rim 12.53 cm)
+T_FLANGE = 0.0040  # 4.0 mm flat top flange thickness (underside at z = 41.4 mm)
 Z_FLOOR = 0.0050  # 5.0 mm inner ceramic bottom floor thickness
 T_WALL = 0.0032  # 3.2 mm tapered porcelain wall thickness (exact real ceramic thickness, 3.8 mm clean under-flange gap)
 TAPER_BOT = 0.68  # bottom diameter / top diameter (~18 deg wall taper)
 
-# Riser pad dimensions (meters)
+# Riser pad dimensions (meters, exact lab deck_z_m = 0.0799 m)
 RISER_LEN = 0.300  # 30.0 cm
 RISER_WID = 0.210  # 21.0 cm
-RISER_H = 0.074  # 7.4 cm
+RISER_H = 0.0799  # 7.99 cm exact lab riser deck height
 
 
 def _arc_to_cup3_frame(pts_xy: np.ndarray) -> np.ndarray:
@@ -377,24 +378,23 @@ def build_ceramic_tray_mesh() -> trimesh.Trimesh:
     return mesh
 
 
-def build_cup3_static_rice_subbed() -> trimesh.Trimesh:
-    """Build a solid white-rice sub-bed inside Cup 3 (z = 0.005..0.020 m) so 180 dynamic PhysX
-    grains spawned at z = 0.022..0.044 m fill Cup 3 to ~85% height just like Photo 1!
+def build_cup_static_subbed(cup_idx: int, z_top: float = 0.0175) -> trimesh.Trimesh:
+    """Build a solid sub-bed inside cup_idx (z = 0.0055..z_top) so dynamic PhysX grains spawned
+    above z_top fill any of the 4 cups to ~85% height just like the real lab tray.
     """
     n_pts = 48
     z_bot = Z_FLOOR + 0.0005
-    z_top = 0.0200
-    # Slightly smaller than inner cup radius so there is zero z-fighting with ceramic wall
     sc_bot = TAPER_BOT * 0.90
-    sc_top = (TAPER_BOT + (1.0 - TAPER_BOT) * (z_top - 0.014) / (H_RIM - 0.014)) * 0.94
+    sc_top = (TAPER_BOT + (1.0 - TAPER_BOT) * (z_top - 0.013) / max(H_RIM - 0.013, 1e-4)) * 0.94
 
-    ring_b = _arc_to_cup3_frame(_cup_contour_arc_xy(ACTIVE_CUP_IDX, n_pts=n_pts, scale_r=sc_bot))
-    ring_t = _arc_to_cup3_frame(_cup_contour_arc_xy(ACTIVE_CUP_IDX, n_pts=n_pts, scale_r=sc_top))
+    ring_b = _arc_to_cup3_frame(_cup_contour_arc_xy(cup_idx, n_pts=n_pts, scale_r=sc_bot))
+    ring_t = _arc_to_cup3_frame(_cup_contour_arc_xy(cup_idx, n_pts=n_pts, scale_r=sc_top))
+    c_xy = _arc_to_cup3_frame(_cup_contour_arc_xy(cup_idx, n_pts=n_pts, scale_r=0.0))[0]
 
     verts = np.vstack([
         np.column_stack([ring_b, np.full(n_pts, z_bot)]),
         np.column_stack([ring_t, np.full(n_pts, z_top)]),
-        np.array([[0.0, 0.0, z_bot], [0.0, 0.0, z_top]]),
+        np.array([[c_xy[0], c_xy[1], z_bot], [c_xy[0], c_xy[1], z_top]]),
     ])
     ib = np.arange(0, n_pts)
     it = np.arange(n_pts, 2 * n_pts)
@@ -415,7 +415,7 @@ def build_decorative_bean_bed(cup_idx: int, bean_radii_m: tuple[float, float, fl
     rng = np.random.default_rng(seed)
     n_pts = 48
     z_bot = Z_FLOOR + 0.002
-    z_dome = 0.0375  # beans sit up to ~4.1 cm (just ~7 mm below the 4.8 cm ceramic rim, matching Photo 1!)
+    z_dome = H_RIM - 0.0095  # beans sit ~7-9 mm below rim (food_z ~ 0.10..0.118 m, matching real lab photo)
 
     # 1. Base mound underneath top layer of 3D beans so no hollow gaps peek through
     sc_bot = TAPER_BOT * 0.88
@@ -516,9 +516,10 @@ def _add_usd_mesh(
 
 def export_ceramic_tray_usd():
     tray_mesh = build_ceramic_tray_mesh()
-    subbed_mesh = build_cup3_static_rice_subbed()
+    subbeds = [build_cup_static_subbed(k, z_top=0.0175) for k in range(4)]
     red_beans = build_decorative_bean_bed(0, (0.0034, 0.0024, 0.0022), n_beans=240, seed=101)
     black_beans = build_decorative_bean_bed(1, (0.0052, 0.0036, 0.0030), n_beans=130, seed=202)
+    white_rice_decor = build_decorative_bean_bed(2, (0.0032, 0.0014, 0.0014), n_beans=280, seed=250)
     mung_beans = build_decorative_bean_bed(3, (0.0026, 0.0020, 0.0019), n_beans=300, seed=303)
 
     if TRAY_USD_PATH.exists():
@@ -545,49 +546,47 @@ def export_ceramic_tray_usd():
         collision_approx="none",
     )
 
-    # 2. Cup 3 static white-rice sub-bed (with static collision so dynamic rice rests cleanly at z=2.0cm!)
-    _add_usd_mesh(
-        stage,
-        "/CeramicTray4Grid/Cup3RiceSubBed",
-        subbed_mesh,
-        "/CeramicTray4Grid/Looks/WhiteRiceSubBed",
-        diffuse_rgb=(0.93, 0.925, 0.89),
-        roughness=0.58,
-        enable_collision=True,
-        collision_approx="convexHull",
-    )
+    # 2. Static sub-beds in all 4 cups (with static convexHull collision so dynamic grains work in ANY slot!)
+    subbed_specs = [
+        ("Slot0SubBed", "RedSubBed", (0.38, 0.10, 0.055), 0.55),
+        ("Slot1SubBed", "BlackSubBed", (0.045, 0.050, 0.055), 0.45),
+        ("Slot2SubBed", "WhiteRiceSubBed", (0.93, 0.925, 0.89), 0.58),
+        ("Slot3SubBed", "MungSubBed", (0.32, 0.42, 0.11), 0.55),
+    ]
+    for k, (prim_name, mat_name, rgb, rough) in enumerate(subbed_specs):
+        _add_usd_mesh(
+            stage,
+            f"/CeramicTray4Grid/{prim_name}",
+            subbeds[k],
+            f"/CeramicTray4Grid/Looks/{mat_name}",
+            diffuse_rgb=rgb,
+            roughness=rough,
+            enable_collision=True,
+            collision_approx="convexHull",
+        )
 
-    # 3. Visual-only realistic 3D bean beds in Cups 1, 2, 4 (zero physics cost!)
-    _add_usd_mesh(
-        stage,
-        "/CeramicTray4Grid/Cup1RedBeans",
-        red_beans,
-        "/CeramicTray4Grid/Looks/RedBeans",
-        diffuse_rgb=(0.42, 0.11, 0.06),
-        roughness=0.26,
-        specular=0.55,
-        enable_collision=False,
-    )
-    _add_usd_mesh(
-        stage,
-        "/CeramicTray4Grid/Cup2BlackBeans",
-        black_beans,
-        "/CeramicTray4Grid/Looks/BlackBeans",
-        diffuse_rgb=(0.045, 0.050, 0.055),
-        roughness=0.20,
-        specular=0.70,
-        enable_collision=False,
-    )
-    _add_usd_mesh(
-        stage,
-        "/CeramicTray4Grid/Cup4MungBeans",
-        mung_beans,
-        "/CeramicTray4Grid/Looks/MungBeans",
-        diffuse_rgb=(0.35, 0.45, 0.11),
-        roughness=0.35,
-        specular=0.45,
-        enable_collision=False,
-    )
+    # 3. Visual-only realistic 3D food mounds for all 4 slots (Slot 2 decorative mesh hidden by default
+    #    since Slot 2 is the default active dynamic PhysX white-rice cup; toggled dynamically for 4-slot tasks!)
+    decor_specs = [
+        ("Slot0RedBeans", red_beans, "RedBeans", (0.42, 0.11, 0.06), 0.26, 0.55, True),
+        ("Slot1BlackBeans", black_beans, "BlackBeans", (0.045, 0.050, 0.055), 0.20, 0.70, True),
+        ("Slot2WhiteRiceDecor", white_rice_decor, "WhiteRiceDecor", (0.94, 0.935, 0.90), 0.48, 0.35, False),
+        ("Slot3MungBeans", mung_beans, "MungBeans", (0.35, 0.45, 0.11), 0.35, 0.45, True),
+    ]
+    for prim_name, mesh_obj, mat_name, rgb, rough, spec, visible in decor_specs:
+        _add_usd_mesh(
+            stage,
+            f"/CeramicTray4Grid/{prim_name}",
+            mesh_obj,
+            f"/CeramicTray4Grid/Looks/{mat_name}",
+            diffuse_rgb=rgb,
+            roughness=rough,
+            specular=spec,
+            enable_collision=False,
+        )
+        if not visible:
+            prim = stage.GetPrimAtPath(f"/CeramicTray4Grid/{prim_name}")
+            UsdGeom.Imageable(prim).MakeInvisible()
 
     stage.GetRootLayer().Save()
     bmin, bmax = tray_mesh.bounds

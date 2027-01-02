@@ -1,0 +1,4 @@
+slot,food_en,food_zh,scoop_mode,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,steps,output_dir,episode,tag
+3,mung_beans,绿豆,rl_residual,1,0.12143,0.09286,0.76471,3.9,188,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot3_mung_slip__rl_residual/ep_00,0,slot3_mung_slip
+3,mung_beans,绿豆,rl_residual,1,0.11429,0.09286,0.8125,0.52,198,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot3_mung_slip__rl_residual/ep_01,1,slot3_mung_slip
+3,mung_beans,绿豆,rl_residual,1,0.12143,0.08571,0.70588,3.66,208,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot3_mung_slip__rl_residual/ep_02,2,slot3_mung_slip

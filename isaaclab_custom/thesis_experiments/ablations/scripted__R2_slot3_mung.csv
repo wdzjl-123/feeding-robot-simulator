@@ -1,0 +1,6 @@
+episode,method,regime,slot,food,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,mean_ee_jerk_mps3,episode_steps
+0,scripted,R2_slot3_mung,3,mung_beans,1,0.09286,0.05714,0.61538,-1.02,26.223,192
+1,scripted,R2_slot3_mung,3,mung_beans,1,0.09286,0.05714,0.61538,3.78,21.074,212
+2,scripted,R2_slot3_mung,3,mung_beans,1,0.12143,0.06429,0.52941,3.19,23.581,205
+3,scripted,R2_slot3_mung,3,mung_beans,1,0.11429,0.05714,0.5,3.69,21.996,207
+4,scripted,R2_slot3_mung,3,mung_beans,1,0.1,0.05714,0.57143,3.79,22.087,204

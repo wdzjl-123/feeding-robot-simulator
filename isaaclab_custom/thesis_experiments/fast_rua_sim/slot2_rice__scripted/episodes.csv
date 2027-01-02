@@ -1,0 +1,4 @@
+slot,food_en,food_zh,scoop_mode,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,steps,output_dir,episode,tag
+2,white_rice,白米,scripted,1,0.08571,0.05714,0.66667,3.82,128,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot2_rice__scripted/ep_00,0,slot2_rice
+2,white_rice,白米,scripted,1,0.12143,0.05,0.41176,3.2,139,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot2_rice__scripted/ep_01,1,slot2_rice
+2,white_rice,白米,scripted,1,0.1,0.05,0.5,3.64,140,/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot2_rice__scripted/ep_02,2,slot2_rice

@@ -370,6 +370,7 @@ def reset_rigid_food(
     fill_z_max: float,
     spacing_xy: float,
     spacing_z: float,
+    local_offset_xy: tuple[float, float] = (0.0, 0.0),
     default_quat_wxyz: tuple[float, float, float, float] = (1.0, 0.0, 0.0, 0.0),
 ) -> None:
     env_ids_t = _resolve_env_ids(env, env_ids)
@@ -391,6 +392,10 @@ def reset_rigid_food(
     )
     if local_pts.shape[0] != num_objects:
         raise RuntimeError(f"Rigid food reset expected {num_objects} points, got {local_pts.shape[0]}.")
+    if abs(float(local_offset_xy[0])) > 1.0e-9 or abs(float(local_offset_xy[1])) > 1.0e-9:
+        local_pts = local_pts.clone()
+        local_pts[:, 0] += float(local_offset_xy[0])
+        local_pts[:, 1] += float(local_offset_xy[1])
     quat = bowl_quat[env_ids_t].unsqueeze(1).expand(-1, num_objects, -1)
     pos = bowl_pos[env_ids_t].unsqueeze(1) + math_utils.quat_apply(quat, local_pts.unsqueeze(0).expand(len(env_ids_t), -1, -1))
     state = default_state

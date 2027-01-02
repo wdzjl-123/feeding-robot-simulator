@@ -1,0 +1,11 @@
+episode,method,regime,slot,food,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,mean_ee_jerk_mps3,episode_steps
+0,scripted,R3_low_fill,2,white_rice,1,0.1039,0.09091,0.875,3.49,32.271,129
+1,scripted,R3_low_fill,2,white_rice,1,0.11688,0.09091,0.77778,3.22,31.055,131
+2,scripted,R3_low_fill,2,white_rice,1,0.11688,0.09091,0.77778,3.85,29.115,134
+3,scripted,R3_low_fill,2,white_rice,1,0.1039,0.06494,0.625,2.56,27.019,136
+4,scripted,R3_low_fill,2,white_rice,1,0.11688,0.07792,0.66667,2.93,29.423,144
+5,scripted,R3_low_fill,2,white_rice,1,0.1039,0.07792,0.75,2.55,32.791,133
+6,scripted,R3_low_fill,2,white_rice,1,0.1039,0.07792,0.75,3.66,33.137,131
+7,scripted,R3_low_fill,2,white_rice,1,0.09091,0.07792,0.85714,2.65,33.346,130
+8,scripted,R3_low_fill,2,white_rice,1,0.1039,0.09091,0.875,2.92,27.312,136
+9,scripted,R3_low_fill,2,white_rice,1,0.11688,0.06494,0.55556,3.21,32.234,140

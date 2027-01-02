@@ -1,0 +1,59 @@
+{
+  "tag": "slot2_offset",
+  "slot": 2,
+  "scoop_mode": "rl_residual",
+  "num_episodes": 3,
+  "success_rate": 1.0,
+  "ratio_max_mean": 0.10476,
+  "ratio_end_mean": 0.04523666666666667,
+  "retention_mean": 0.43492,
+  "min_clr_mm_mean": 4.8100000000000005,
+  "steps_mean": 140.0,
+  "episodes": [
+    {
+      "slot": 2,
+      "food_en": "white_rice",
+      "food_zh": "白米",
+      "scoop_mode": "rl_residual",
+      "success": 1,
+      "ratio_max": 0.1,
+      "ratio_end": 0.05714,
+      "retention_rate": 0.57143,
+      "min_rim_clearance_mm": 4.32,
+      "steps": 148,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot2_offset__rl_residual/ep_00",
+      "episode": 0,
+      "tag": "slot2_offset"
+    },
+    {
+      "slot": 2,
+      "food_en": "white_rice",
+      "food_zh": "白米",
+      "scoop_mode": "rl_residual",
+      "success": 1,
+      "ratio_max": 0.10714,
+      "ratio_end": 0.03571,
+      "retention_rate": 0.33333,
+      "min_rim_clearance_mm": 5.28,
+      "steps": 129,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot2_offset__rl_residual/ep_01",
+      "episode": 1,
+      "tag": "slot2_offset"
+    },
+    {
+      "slot": 2,
+      "food_en": "white_rice",
+      "food_zh": "白米",
+      "scoop_mode": "rl_residual",
+      "success": 1,
+      "ratio_max": 0.10714,
+      "ratio_end": 0.04286,
+      "retention_rate": 0.4,
+      "min_rim_clearance_mm": 4.83,
+      "steps": 143,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot2_offset__rl_residual/ep_02",
+      "episode": 2,
+      "tag": "slot2_offset"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "tag": "slot0_red",
+  "slot": 0,
+  "scoop_mode": "scripted",
+  "num_episodes": 3,
+  "success_rate": 1.0,
+  "ratio_max_mean": 0.08571333333333332,
+  "ratio_end_mean": 0.047619999999999996,
+  "retention_mean": 0.5557466666666667,
+  "min_clr_mm_mean": 1.1366666666666667,
+  "steps_mean": 335.3333333333333,
+  "episodes": [
+    {
+      "slot": 0,
+      "food_en": "red_beans",
+      "food_zh": "红豆",
+      "scoop_mode": "scripted",
+      "success": 1,
+      "ratio_max": 0.09286,
+      "ratio_end": 0.05,
+      "retention_rate": 0.53846,
+      "min_rim_clearance_mm": 1.16,
+      "steps": 348,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot0_red__scripted/ep_00",
+      "episode": 0,
+      "tag": "slot0_red"
+    },
+    {
+      "slot": 0,
+      "food_en": "red_beans",
+      "food_zh": "红豆",
+      "scoop_mode": "scripted",
+      "success": 1,
+      "ratio_max": 0.07857,
+      "ratio_end": 0.04286,
+      "retention_rate": 0.54545,
+      "min_rim_clearance_mm": 1.16,
+      "steps": 329,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot0_red__scripted/ep_01",
+      "episode": 1,
+      "tag": "slot0_red"
+    },
+    {
+      "slot": 0,
+      "food_en": "red_beans",
+      "food_zh": "红豆",
+      "scoop_mode": "scripted",
+      "success": 1,
+      "ratio_max": 0.08571,
+      "ratio_end": 0.05,
+      "retention_rate": 0.58333,
+      "min_rim_clearance_mm": 1.09,
+      "steps": 329,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot0_red__scripted/ep_02",
+      "episode": 2,
+      "tag": "slot0_red"
+    }
+  ]
+}

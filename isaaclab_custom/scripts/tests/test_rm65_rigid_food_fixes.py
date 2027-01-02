@@ -525,7 +525,7 @@ class TestRM65RigidFoodConfigAndRegistration(unittest.TestCase):
 
         # 1:1 CAD oak tabletop + dual-arm floor stand + 4-cup white ceramic tray + elevated riser pad + PhysX colliders
         self.assertTrue(str(cfg.scene.bowl.spawn.usd_path).endswith("realman_ceramic_tray_4grid.usd"))
-        self.assertAlmostEqual(float(cfg.scene.bowl.init_state.pos[2]), 0.074, places=4)
+        self.assertAlmostEqual(float(cfg.scene.bowl.init_state.pos[2]), 0.0799, places=4)
         self.assertTrue(str(cfg.scene.tray_riser_pad.spawn.usd_path).endswith("realman_tray_riser_pad.usd"))
         self.assertAlmostEqual(float(cfg.scene.tray_riser_pad.init_state.pos[2]), 0.0, places=4)
         self.assertTrue(str(cfg.scene.table.spawn.usd_path).endswith("realman_platform_table.usd"))
@@ -540,6 +540,44 @@ class TestRM65RigidFoodConfigAndRegistration(unittest.TestCase):
         self.assertGreater(float(arm_act.max_joint_delta_rad), 0.0)
         self.assertIsNotNone(arm_act.max_ee_pos_step_m)
         self.assertGreater(float(arm_act.max_ee_pos_step_m), 0.0)
+
+    def test_realman_4slot_lab_frames_and_d455_camera_cfg(self):
+        """Verify rua_table_frame transform, 4-slot food specs, and optional wrist D455 CameraCfg."""
+        import numpy as np
+        from isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.realman_lab_frames import (
+            DECK_Z_M,
+            REALMAN_4SLOT_SPECS,
+            RIM_Z_M,
+            TRAY_HEIGHT_M,
+            rua_table_frame_to_sim,
+            sim_to_rua_table_frame,
+        )
+        from isaaclab_tasks.manager_based.manipulation.feed.config.rm65.ppo.sidemount_rigid_food_env_cfg import (
+            RM65SideMountRigidFoodIKResidualEnvCfg,
+        )
+
+        # Exact lab vertical alignment (deck 7.99 cm + tray 4.54 cm = rim 12.53 cm)
+        self.assertAlmostEqual(DECK_Z_M, 0.0799, places=4)
+        self.assertAlmostEqual(TRAY_HEIGHT_M, 0.0454, places=4)
+        self.assertAlmostEqual(RIM_Z_M, 0.1253, places=4)
+        self.assertEqual(sorted(REALMAN_4SLOT_SPECS.keys()), [0, 1, 2, 3])
+
+        # Exact right-handed sim_world <-> rua_table_frame round-trip invertibility
+        pt_sim = np.array([-0.18, 0.36, 0.1253], dtype=np.float64)
+        pt_rua = sim_to_rua_table_frame(pt_sim)
+        self.assertTrue(np.allclose(pt_rua, [0.36, 0.18, 0.1253], atol=1e-6))
+        self.assertTrue(np.allclose(rua_table_frame_to_sim(pt_rua), pt_sim, atol=1e-6))
+
+        # 4-slot selection + optional native wrist D455 CameraCfg (640x480 RGB + Depth)
+        clean_env = {k: v for k, v in os.environ.items() if not k.startswith("RM65_")}
+        clean_env.update({"RM65_TARGET_SLOT": "3", "RM65_ENABLE_D455_CAMERA": "1"})
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            cfg = RM65SideMountRigidFoodIKResidualEnvCfg()
+        self.assertEqual(cfg._realman_target_slot, 3)
+        self.assertIsNotNone(getattr(cfg.scene, "wrist_d455", None))
+        self.assertEqual((cfg.scene.wrist_d455.width, cfg.scene.wrist_d455.height), (640, 480))
+        self.assertIn("rgb", cfg.scene.wrist_d455.data_types)
+        self.assertIn("distance_to_image_plane", cfg.scene.wrist_d455.data_types)
 
 
 if __name__ == "__main__":

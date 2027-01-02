@@ -1,0 +1,59 @@
+{
+  "tag": "slot3_mung_slip",
+  "slot": 3,
+  "scoop_mode": "rl_residual",
+  "num_episodes": 3,
+  "success_rate": 1.0,
+  "ratio_max_mean": 0.11904999999999999,
+  "ratio_end_mean": 0.09047666666666666,
+  "retention_mean": 0.76103,
+  "min_clr_mm_mean": 2.6933333333333334,
+  "steps_mean": 198.0,
+  "episodes": [
+    {
+      "slot": 3,
+      "food_en": "mung_beans",
+      "food_zh": "绿豆",
+      "scoop_mode": "rl_residual",
+      "success": 1,
+      "ratio_max": 0.12143,
+      "ratio_end": 0.09286,
+      "retention_rate": 0.76471,
+      "min_rim_clearance_mm": 3.9,
+      "steps": 188,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot3_mung_slip__rl_residual/ep_00",
+      "episode": 0,
+      "tag": "slot3_mung_slip"
+    },
+    {
+      "slot": 3,
+      "food_en": "mung_beans",
+      "food_zh": "绿豆",
+      "scoop_mode": "rl_residual",
+      "success": 1,
+      "ratio_max": 0.11429,
+      "ratio_end": 0.09286,
+      "retention_rate": 0.8125,
+      "min_rim_clearance_mm": 0.52,
+      "steps": 198,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot3_mung_slip__rl_residual/ep_01",
+      "episode": 1,
+      "tag": "slot3_mung_slip"
+    },
+    {
+      "slot": 3,
+      "food_en": "mung_beans",
+      "food_zh": "绿豆",
+      "scoop_mode": "rl_residual",
+      "success": 1,
+      "ratio_max": 0.12143,
+      "ratio_end": 0.08571,
+      "retention_rate": 0.70588,
+      "min_rim_clearance_mm": 3.66,
+      "steps": 208,
+      "output_dir": "/home/ps/PycharmProjects/mycobot_ros2/IsaacLab/logs/thesis_experiments/fast_rua_sim/slot3_mung_slip__rl_residual/ep_02",
+      "episode": 2,
+      "tag": "slot3_mung_slip"
+    }
+  ]
+}

@@ -24,11 +24,47 @@ import isaaclab.sim as sim_utils
 from isaaclab.assets import AssetBaseCfg
 from isaaclab.envs.mdp.actions.actions_cfg import DifferentialInverseKinematicsActionCfg
 from isaaclab.managers import EventTermCfg as EventTerm
+from isaaclab.sensors import CameraCfg
 from isaaclab.utils import configclass
 
 from .joint_pos_env_cfg import REPO_ROOT, _env_float
+from .realman_lab_frames import (
+    DECK_Z_M,
+    REALMAN_4SLOT_SPECS,
+    TRAY_HEIGHT_M,
+)
 from .rigid_food_env_cfg import RM65WaypointRigidFoodIKResidualEnvCfg
 from .scoop_contact_eval_env_cfg import setup_spoon_particle_proxy_filter_bowl_collisions
+
+
+def setup_active_slot_decor_visibility(
+    env,
+    env_ids,
+    *,
+    bowl_root_prim: str = "{ENV_REGEX_NS}/Bowl",
+    active_slot: int = 2,
+) -> None:
+    """Hide static decorative grain mound inside the active dynamic PhysX slot and show the other 3."""
+    from pxr import UsdGeom
+    import isaaclab.sim as sim_utils
+
+    stage = sim_utils.get_current_stage()
+    if stage is None:
+        return
+    num_envs = int(getattr(env, "num_envs", 1))
+    for env_idx in range(num_envs):
+        root_path = bowl_root_prim.replace("{ENV_REGEX_NS}", f"/World/envs/env_{env_idx}")
+        for sid, spec in REALMAN_4SLOT_SPECS.items():
+            # Direct child or nested under CeramicTray4Grid
+            for cand in (f"{root_path}/{spec.decor_prim_name}", f"{root_path}/CeramicTray4Grid/{spec.decor_prim_name}"):
+                prim = stage.GetPrimAtPath(cand)
+                if prim.IsValid():
+                    img = UsdGeom.Imageable(prim)
+                    if sid == int(active_slot):
+                        img.MakeInvisible()
+                    else:
+                        img.MakeVisible()
+                    break
 
 REALMAN_SPOON_ROBOT_USD = "source/isaaclab_assets/data/robots/rm65/rm65_with_realman_spoon.usda"
 REALMAN_PLATFORM_TABLE_USD = "source/isaaclab_assets/data/props/realman_platform/realman_platform_table.usd"
@@ -77,6 +113,34 @@ class RM65SideMountRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodIKResidualEnvC
         cavity_vol_abs = str((REPO_ROOT / REALMAN_SPOON_CAVITY_VOLUME_USD).resolve())
         cavity_sdf_abs = str((REPO_ROOT / REALMAN_SPOON_CAVITY_SDF_NPZ).resolve())
 
+        # 4-slot multi-food selection (0=Red Beans, 1=Black Beans, 2=White Rice [default], 3=Mung Beans)
+        # + optional stress-test / domain-randomization perturbations (tray shift, mouth shift, fill ratio, friction).
+        target_slot = int(os.getenv("RM65_TARGET_SLOT", "2").strip() or "2")
+        if target_slot not in REALMAN_4SLOT_SPECS:
+            target_slot = 2
+        slot_spec = REALMAN_4SLOT_SPECS[target_slot]
+        self._realman_target_slot = target_slot
+        self._realman_slot_spec = slot_spec
+
+        # Slot center offset relative to Slot 2 nominal world XY (-0.18, 0.36)
+        slot_dx_w = float(slot_spec.nominal_world_xy_m[0] - (-0.18))
+        slot_dy_w = float(slot_spec.nominal_world_xy_m[1] - 0.36)
+        # Optional unperceived command offset (simulates slot-center estimation error for robustness ablation)
+        unperc_dx = _env_float("RM65_UNPERCEIVED_OFFSET_X_M", 0.0)
+        unperc_dy = _env_float("RM65_UNPERCEIVED_OFFSET_Y_M", 0.0)
+        tray_shift_x = _env_float("RM65_TRAY_SHIFT_X_M", 0.0)
+        tray_shift_y = _env_float("RM65_TRAY_SHIFT_Y_M", 0.0)
+        mouth_shift_x = _env_float("RM65_MOUTH_SHIFT_X_M", 0.0)
+        mouth_shift_y = _env_float("RM65_MOUTH_SHIFT_Y_M", 0.0)
+        mouth_shift_z = _env_float("RM65_MOUTH_SHIFT_Z_M", 0.0)
+        fill_ratio = max(0.35, min(1.0, _env_float("RM65_FILL_RATIO", 1.0)))
+        friction_scale = max(0.25, _env_float("RM65_FRICTION_SCALE", 1.0))
+
+        base_food_count = max(56, int(round(140 * fill_ratio)))
+        fill_z_min = 0.020
+        fill_z_max = round(0.027 + 0.014 * fill_ratio, 4)  # 0.041 at full, 0.034 at 50% fill
+        target_z_m = round(0.024 + 0.004 * fill_ratio, 4)  # 0.028 at full, 0.026 at 50% fill
+
         sidemount_defaults = {
             "RM65_ROBOT_USD": usd_abs,
             "RM65_SCENE_CFG": scene_abs,
@@ -93,48 +157,45 @@ class RM65SideMountRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodIKResidualEnvC
             # Safe offset reset around real-hardware ready posture.
             "RM65_RESET_JOINTS_MODE": "offset",
             "RM65_RESET_JOINTS_RANGE_RAD": "0.04",
-            # Tray Cup 3 (White Rice) scoop trajectory relative to tray bottom (elevated at z = 0.074 m on the
-            # 1:1 black-walled white-topped riser pad; 4.8 cm porcelain rim -> rim at world z = 0.122 m).
-            # Cup 3 has a 9.1 x 7.3 cm opening, static white-rice sub-bed at z = 2.0 cm, and 180 dynamic white
-            # rice grains settled from z = 2.4..4.3 cm (~85% full, matching real lab photo).
-            # Entry/insert (+30 deg) and sweep (+26 deg) at z = 3.4 cm keep the spoon handle & aluminum flange
-            # strictly ABOVE the 4.8 cm rear ceramic rim (+4..+9 mm) and front spoon tip clear of the front wall!
-            "RM65_BOWL_RIM_HEIGHT_M": "0.048",
+            # 1:1 Lab-aligned metrics from rm65_rua/perception.py:
+            # deck_z = 0.0799 m, tray_height = 0.0454 m -> rim_z = 0.1253 m, mouth_z = 0.2650 m.
+            "RM65_BOWL_RIM_HEIGHT_M": f"{TRAY_HEIGHT_M:.4f}",
             "RM65_WP_ABOVE_Z": "0.145",
-            "RM65_WP_BOTTOM_X": "0.000",
-            "RM65_WP_BOTTOM_Y": "0.006",
-            "RM65_WP_BOTTOM_Z": "0.068",
+            "RM65_WP_BOTTOM_X": f"{(slot_dx_w + unperc_dx):.5f}",
+            "RM65_WP_BOTTOM_Y": f"{(slot_dy_w + 0.002 + unperc_dy):.5f}",
+            "RM65_WP_BOTTOM_Z": "0.066",
             "RM65_SCOOP_SEM_ENTRY_HEIGHT_M": "0.105",
-            "RM65_SCOOP_SEM_TARGET_Z_M": "0.034",
-            "RM65_SCOOP_SEM_SWEEP_LEN_M": "0.018",
-            "RM65_SCOOP_SEM_ENTRY_BACK_M": "0.008",
+            "RM65_SCOOP_SEM_TARGET_Z_M": f"{target_z_m:.4f}",
+            "RM65_SCOOP_SEM_SWEEP_LEN_M": "0.016",
+            "RM65_SCOOP_SEM_ENTRY_BACK_M": "0.009",
             "RM65_SCOOP_SEM_EXIT_BACK_M": "0.0",
-            "RM65_SCOOP_SEM_LIFT_HEIGHT_M": "0.145",
+            "RM65_SCOOP_SEM_LIFT_HEIGHT_M": "0.185",
             # Tighten phase-end distance to 1.0 cm, disable instant lift-goal teleport above rim, and use
             # smooth 3.5% lookahead so the shallow real spoon lifts vertically with zero lateral whip!
             "RM65_SCOOP_PHASE_END_DIST_M": "0.010",
             "RM65_SCOOP_PATH_LEAD": "0.035",
             "RM65_SCOOP_FORCE_LIFT_GOAL_ABOVE_RIM_GATE": "0",
-            # World-frame carry orientation: spoon pointing +Y toward user (+90 deg yaw), tipped slightly back
-            # (-5 deg) during lift & mouth transit. Entry/insert = +30 deg, sweep = +26 deg (clears 4.8 cm rear
-            # ceramic rim with zero handle clipping!), lift/carry = -5 deg.
+            # World-frame carry orientation aligned to active slot azimuth; high-altitude pre-pitch (+30 deg)
+            # clears the 4.54 cm porcelain rim with strictly positive clearance on insert & sweep.
             "RM65_TUNE_TOOL_YAW_DEG": "0.0",
-            "RM65_TOOL_FRAME_YAW_DEG": "90.0",
+            "RM65_TOOL_FRAME_YAW_DEG": f"{slot_spec.scoop_yaw_sim_deg:.2f}",
             "RM65_TOOL_FRAME_PITCH_DEG": "-5.0",
             "RM65_TOOL_FRAME_ROLL_DEG": "0.0",
-            "RM65_SCOOP_TILT_ENTRY_DEG": "35.0",
-            "RM65_SCOOP_TILT_INSERT_DEG": "35.0",
-            "RM65_SCOOP_TILT_SWEEP_DEG": "31.0",
+            "RM65_SCOOP_TILT_ENTRY_DEG": "37.0",
+            "RM65_SCOOP_TILT_INSERT_DEG": "37.0",
+            "RM65_SCOOP_TILT_SWEEP_DEG": "33.0",
             "RM65_SCOOP_TILT_LIFT_DEG": "0.0",
-            # 120 white-rice rigid grains (r=4.2mm, diam 8.4mm < 9.0mm real stainless-steel spoon depth)
-            # spawned cleanly on top of Cup 3's static white-rice sub-bed (z=2.0cm) up to ~4.1cm with zero spill.
-            "RM65_RIGID_FOOD_COUNT": "120",
-            "RM65_RIGID_FOOD_RADIUS_M": "0.0042",
-            "RM65_RIGID_FOOD_FILL_RADIUS_M": "0.028",
-            "RM65_RIGID_FOOD_FILL_Z_MIN": "0.025",
-            "RM65_RIGID_FOOD_FILL_Z_MAX": "0.043",
-            "RM65_RIGID_FOOD_SPACING_XY_M": "0.0088",
-            "RM65_RIGID_FOOD_SPACING_Z_M": "0.0084",
+            # Per-slot authentic rigid grain physics (radius, mass, friction, fill height).
+            "RM65_RIGID_FOOD_COUNT": str(base_food_count),
+            "RM65_RIGID_FOOD_RADIUS_M": f"{slot_spec.grain_radius_m:.4f}",
+            "RM65_RIGID_FOOD_MASS_KG": f"{slot_spec.grain_mass_kg:.5f}",
+            "RM65_RIGID_FOOD_STATIC_FRICTION": f"{(slot_spec.static_friction * friction_scale):.3f}",
+            "RM65_RIGID_FOOD_DYNAMIC_FRICTION": f"{(slot_spec.dynamic_friction * friction_scale):.3f}",
+            "RM65_RIGID_FOOD_FILL_RADIUS_M": "0.027",
+            "RM65_RIGID_FOOD_FILL_Z_MIN": f"{fill_z_min:.4f}",
+            "RM65_RIGID_FOOD_FILL_Z_MAX": f"{fill_z_max:.4f}",
+            "RM65_RIGID_FOOD_SPACING_XY_M": f"{(slot_spec.grain_radius_m * 2.10):.4f}",
+            "RM65_RIGID_FOOD_SPACING_Z_M": f"{(slot_spec.grain_radius_m * 2.00):.4f}",
             # Gentle proportional per-step joint delta limit + 0.9 cm Cartesian lookahead cap ensures smooth,
             # straight-line, low-jerk transit from bowl to mouth so 12-18 grains stay seated on wp1->wp2!
             "RM65_IK_MAX_JOINT_DELTA_RAD": "0.065",
@@ -194,22 +255,42 @@ class RM65SideMountRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodIKResidualEnvC
         tray_usd_abs = str((REPO_ROOT / REALMAN_CERAMIC_TRAY_USD).resolve())
         if hasattr(self.scene, "bowl") and self.scene.bowl is not None:
             self.scene.bowl.spawn = sim_utils.UsdFileCfg(usd_path=tray_usd_abs)
+            if abs(tray_shift_x) > 1.0e-9 or abs(tray_shift_y) > 1.0e-9:
+                bx, by, bz = self.scene.bowl.init_state.pos
+                self.scene.bowl.init_state.pos = (bx + tray_shift_x, by + tray_shift_y, bz)
 
-        # Match dynamic PhysX rigid grains in Cup 3 to natural white rice color (matching real lab photo).
+        # Optional mouth displacement for domain-randomization / stress testing
+        if hasattr(self.scene, "face") and self.scene.face is not None and (
+            abs(mouth_shift_x) > 1.0e-9 or abs(mouth_shift_y) > 1.0e-9 or abs(mouth_shift_z) > 1.0e-9
+        ):
+            fx, fy, fz = self.scene.face.init_state.pos
+            self.scene.face.init_state.pos = (fx + mouth_shift_x, fy + mouth_shift_y, fz + mouth_shift_z)
+
+        # Match dynamic PhysX rigid grains in active slot to that slot's real food color & route spawn XY into slot.
         if hasattr(self.scene, "food_rigid") and self.scene.food_rigid is not None:
             for obj_cfg in self.scene.food_rigid.rigid_objects.values():
                 if getattr(obj_cfg, "spawn", None) is not None and getattr(obj_cfg.spawn, "visual_material", None) is not None:
-                    obj_cfg.spawn.visual_material.diffuse_color = (0.94, 0.935, 0.89)
-                    obj_cfg.spawn.visual_material.roughness = 0.50
+                    obj_cfg.spawn.visual_material.diffuse_color = slot_spec.color_rgb
+                    obj_cfg.spawn.visual_material.roughness = 0.50 if target_slot == 2 else 0.30
+        if hasattr(self, "events") and hasattr(self.events, "reset_rigid_food") and self.events.reset_rigid_food is not None:
+            self.events.reset_rigid_food.params["local_offset_xy"] = slot_spec.tray_local_xy_m
 
-        # 1:1 elevated black-walled white-topped riser pad (30.0 x 21.0 x 7.4 cm) supporting all 4 ceramic bowls
+        # Toggle decorative bean mounds so only the 3 non-active slots show static decor while active slot has live PhysX grains.
+        if hasattr(self, "events"):
+            self.events.active_slot_decor_visibility = EventTerm(
+                func=setup_active_slot_decor_visibility,
+                mode="prestartup",
+                params={"bowl_root_prim": "{ENV_REGEX_NS}/Bowl", "active_slot": target_slot},
+            )
+
+        # 1:1 elevated black-walled white-topped riser pad (30.0 x 21.0 x 7.99 cm) supporting all 4 ceramic bowls
         # cleanly on the oak tabletop with white top paper visible along the concave curve.
         riser_usd_abs = str((REPO_ROOT / REALMAN_TRAY_RISER_USD).resolve())
         self.scene.tray_riser_pad = AssetBaseCfg(
             prim_path="{ENV_REGEX_NS}/TrayRiserPad",
             spawn=sim_utils.UsdFileCfg(usd_path=riser_usd_abs),
             init_state=AssetBaseCfg.InitialStateCfg(
-                pos=(-0.1463, 0.3185, 0.0),
+                pos=(-0.1463 + tray_shift_x, 0.3185 + tray_shift_y, 0.0),
                 rot=(0.7771460, 0.0, 0.0, 0.6293204),
             ),
         )
@@ -267,6 +348,28 @@ class RM65SideMountRigidFoodIKResidualEnvCfg(RM65WaypointRigidFoodIKResidualEnvC
             ),
             init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.0, 0.61), rot=(1.0, 0.0, 0.0, 0.0)),
         )
+
+        # Optional native Isaac Lab wrist D455 RGB-D CameraCfg (enable via RM65_ENABLE_D455_CAMERA=1).
+        # Mounted at exact CAD optical center of `realman_d455_camera.usd` in Link6 frame looking along +Z_Link6.
+        if os.getenv("RM65_ENABLE_D455_CAMERA", "0").strip().lower() in ("1", "true", "yes", "on"):
+            self.scene.wrist_d455 = CameraCfg(
+                prim_path="{ENV_REGEX_NS}/Robot/Link6/d455_optical_cam",
+                update_period=0.0,
+                height=480,
+                width=640,
+                data_types=["rgb", "distance_to_image_plane"],
+                spawn=sim_utils.PinholeCameraCfg(
+                    focal_length=19.3,  # matches Intel RealSense D455 ~86 deg HFOV with 36mm aperture
+                    focus_distance=0.40,
+                    horizontal_aperture=36.0,
+                    clipping_range=(0.05, 5.0),
+                ),
+                offset=CameraCfg.OffsetCfg(
+                    pos=(-0.0754, 0.0746, 0.0110),
+                    rot=(0.9880, 0.1100, 0.1050, 0.0100),
+                    convention="ros",
+                ),
+            )
 
         # Keep PhysX GPU buffer allocations compact so both training and rendering fit comfortably on shared GPUs.
         self.sim.physx.gpu_max_rigid_contact_count = min(int(self.sim.physx.gpu_max_rigid_contact_count), 2**19)

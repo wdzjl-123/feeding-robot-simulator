@@ -1,0 +1,11 @@
+episode,method,regime,slot,food,success,ratio_max,ratio_end,retention_rate,min_rim_clearance_mm,mean_ee_jerk_mps3,episode_steps
+0,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,-4.96,98.466,360
+1,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,-3.05,124.756,360
+2,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,-19.0,124.1,360
+3,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,7.25,125.269,360
+4,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,-4.55,118.67,360
+5,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,7.04,123.753,360
+6,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,-8.42,118.063,360
+7,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,-8.56,108.086,360
+8,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,-7.09,122.452,360
+9,e2e_ppo,R5_unperc_offset,2,white_rice,0,0.0,0.0,0.0,-3.34,69.479,360
